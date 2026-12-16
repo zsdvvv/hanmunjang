@@ -2,7 +2,7 @@
 // 화면(app.js 등)은 내 PC 판 그대로이고, 화면이 부르는 /api · /out · /speak 를 여기서 파이썬으로 보낸다.
 // 공부 기록은 이 브라우저의 IndexedDB(/data)에만 저장한다. 서버로 보내는 것은 없다.
 (() => {
-  const BUILD = '261216-183332';            // build_demo.py 가 채움(새 판이면 app.zip 을 새로 받게)
+  const BUILD = '261216-184032';            // build_demo.py 가 채움(새 판이면 app.zip 을 새로 받게)
   const ROUTE = /^\/(api|out|speak)\//;
   const realFetch = window.fetch.bind(window);
   let py = null; let handle = null; let resume = null; let findAudio = null; let syncChain = Promise.resolve(); let syncTimer = null;

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 문장씩 체험판 — 프랑스어 DELF 문장 공부</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23464fc8'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css?v=261216-133221">
+<link rel="stylesheet" href="demo.css?v=261216-133221">
+<script src="lang.js?v=261216-133221"></script>
+<script src="look.js?v=261216-133221"></script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand" data-tip="한 문장씩 — 프랑스어 글을 문장 단위로 읽고, 번역·분석하고, 기억하는 도구">
+      <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M9 11h14M9 16h10M9 21h6"/></svg></div>
+      <div><b>한 문장씩</b><small>Phrase par phrase</small></div>
+    </div>
+    <nav id="nav"></nav>
+    <a id="sideToday" href="#/today" data-tip="오늘 끝낸 문장과 목표. 눌러서 오늘 화면으로"></a>
+    <div class="side-foot">
+      <button id="levelChip" class="level-chip" data-tip="내 DELF 수준 — 눌러서 바꾸기. 분석할 낱말·문법을 이 수준에 맞춰 고릅니다.">B2</button>
+      <span class="lv-label">DELF 수준</span>
+    </div>
+  </aside>
+  <div id="mid">
+    <div id="langbar" class="no-print"></div>
+    <main id="main"></main>
+  </div>
+  <aside id="rail" aria-label="학습한 내용"></aside>
+  <aside id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <span id="drawerTitle">낱말</span>
+      <button class="icon-btn" id="drawerClose" data-tip="닫기 (Esc)"></button>
+    </div>
+    <div id="drawerBody"></div>
+  </aside>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--w1)"/><stop offset="1" style="stop-color:var(--w2)"/></linearGradient>
+</defs></svg>
+<div id="land" aria-hidden="true"></div>
+<section id="quick" class="no-print" aria-label="빠른 찾기"></section>
+<div id="tip" role="tooltip"></div>
+<div id="toast"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<script src="conj.js?v=261216-133221"></script>
+<script src="conj-es.js?v=261216-133221"></script>
+<script src="app.js?v=261216-133221"></script>
+<script src="pages.js?v=261216-133221"></script>
+<script src="today.js?v=261216-133221"></script>
+<script src="notes.js?v=261216-133221"></script>
+<script src="rail.js?v=261216-133221"></script>
+<script src="out.js?v=261216-133221"></script>
+<script src="speak.js?v=261216-133221"></script>
+<script src="delf.js?v=261216-133221"></script>
+<script src="quick.js?v=261216-133221"></script>
+<script src="vendor/pyodide/pyodide.js"></script>
+<script src="ai.js?v=261216-133221"></script>
+<script src="ask.js?v=261216-133221"></script>
+<script src="demo.js?v=261216-133221"></script>
+</body>
+</html>

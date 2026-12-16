@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한 문장씩 — 프랑스어 · 스페인어 문장 공부 체험판</title>
+<meta name="description" content="프랑스어 · 스페인어 글을 문장마다 번역 · 낱말 · 문법으로 보고, 따라 말하고, DELF · DELE 형식으로 시험 보는 공부 도구. 설치 없이 브라우저에서 체험합니다.">
+<meta property="og:title" content="한 문장씩 — 프랑스어 · 스페인어 문장 공부">
+<meta property="og:description" content="문장마다 번역 · 낱말 · 문법, 따라 말하기, DELF · DELE 형식 시험. 내 글은 내가 쓰는 AI로 풀이합니다. 설치 없이 브라우저에서 체험.">
+<meta property="og:image" content="shots/a_read.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23464fc8'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: 'Hanmunjang Intro Sans'; src: url('fonts/intro-sans.woff2') format('woff2-variations'), url('fonts/intro-sans.woff2') format('woff2'); font-weight: 45 920; font-display: swap; }
+:root {
+  color-scheme: light;
+  --ink: #1b1b21; --ink2: #3a3a44; --mute: #686874; --faint: #9a9aa6;
+  --paper: #ffffff; --wash: hsl(232 30% 97.4%); --line: rgba(24, 24, 48, .09);
+  --acc: hsl(236 54% 53%); --acc-ink: hsl(236 54% 41%); --acc-soft: hsl(236 68% 56% / .09);
+  --seyes: hsl(222 62% 52% / .15); --seyes-major: hsl(232 58% 48% / .22); --margin: hsl(354 70% 56% / .38);
+  --ok: #23a05f; --no: #b8b8c2;
+  --sans: 'Hanmunjang Intro Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --fr: 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --shadow: 0 1px 2px rgba(20, 20, 50, .06), 0 18px 48px -12px rgba(30, 30, 80, .22);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--sans); color: var(--ink); background: var(--paper); font-size: 17px; line-height: 1.65; word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+a { color: var(--acc-ink); }
+.nw { white-space: nowrap; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+/* 머리 */
+.top { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .82); backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+.brand svg { width: 28px; height: 28px; }
+.brand small { font-weight: 500; color: var(--mute); font-size: 13px; }
+.top nav { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 14.5px; }
+.top nav a { color: var(--ink2); text-decoration: none; }
+.top nav a:hover { color: var(--acc-ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 650; font-size: 16px; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+.btn.primary { background: var(--acc); color: #fff; }
+.btn.primary:hover { background: var(--acc-ink); }
+.btn.ghost { color: var(--acc-ink); background: var(--acc-soft); }
+.btn.sm { height: 34px; padding: 0 15px; font-size: 14px; }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 17px; height: 17px; }
+
+/* 첫 화면 */
+.hero { position: relative; padding: 84px 0 0; text-align: center; overflow: hidden; }
+.eyebrow { margin: 0 0 14px; font-size: 14.5px; font-weight: 600; color: var(--acc-ink); letter-spacing: .01em; }
+.eyebrow i { font-family: var(--fr); font-style: italic; font-weight: 500; }
+h1 { margin: 0; font-size: clamp(42px, 6.4vw, 76px); line-height: 1.08; letter-spacing: -.035em; font-weight: 780; }
+.hero .sub { max-width: 640px; margin: 22px auto 0; font-size: clamp(17px, 1.8vw, 20px); color: var(--ink2); }
+.cta { display: flex; justify-content: center; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+.meta { margin: 16px 0 0; font-size: 14px; color: var(--mute); }
+.stage { position: relative; margin-top: 56px; padding: 0 0 0; }
+/* 프랑스 학교 공책(Seyès) 줄: 가는 가로줄 · 굵은 칸 · 빨간 여백 줄 */
+.stage::before { content: ''; position: absolute; inset: 90px -40px 0; background:
+  linear-gradient(90deg, transparent calc(9% - 1px), var(--margin) calc(9% - 1px) 9%, transparent 9%),
+  repeating-linear-gradient(90deg, var(--seyes-major) 0 1px, transparent 1px 32px),
+  repeating-linear-gradient(0deg, var(--seyes-major) 0 1px, transparent 1px 32px),
+  repeating-linear-gradient(0deg, var(--seyes) 0 1px, transparent 1px 8px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent); }
+.shot { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.shot img { display: block; width: 100%; height: auto; }
+.hero .shot { width: min(1080px, 100%); margin: 0 auto; }
+.hero-cap { margin: 14px 0 64px; font-size: 13.5px; color: var(--mute); }
+
+/* 지원 언어: 이름이 차례로 바뀌고, 고르면 고정 */
+.hl { display: inline-block; white-space: nowrap; text-align: center; color: var(--lc, inherit); transition: width .32s cubic-bezier(.3, .7, .2, 1); }
+.hl > span { display: inline-block; transition: opacity .2s ease, transform .2s ease; }
+.hl.out > span { opacity: 0; transform: translateY(-.16em); }
+.hl.in > span { opacity: 0; transform: translateY(.16em); transition: none; }
+.langs { margin-top: 26px; }
+.lg { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: var(--wash); border: 1px solid var(--line); max-width: 100%; }
+.lg button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: transparent; color: var(--ink2); font: 650 16px/44px var(--sans); cursor: pointer; transition: background .15s ease; }
+.lg button small { font: 500 13.5px/1 var(--fr); color: var(--mute); }
+.lg button:hover { background: #fff; }
+.lg button.cur { color: var(--lc); }
+.lg button[aria-pressed="true"] { background: #fff; color: var(--lc); box-shadow: 0 1px 2px rgba(20, 20, 50, .08), 0 4px 14px rgba(20, 20, 60, .08); }
+.lg button svg { align-self: center; width: 15px; height: 15px; display: none; }
+.lg button[aria-pressed="true"] svg { display: block; }
+.lg button:focus-visible { outline: 2px solid var(--lc); outline-offset: 1px; }
+.lg .soon { padding: 0 14px 0 10px; font-size: 13.5px; color: var(--mute); white-space: nowrap; }
+.lg-note { margin: 9px 0 0; min-height: 22px; font-size: 13.5px; line-height: 22px; color: var(--mute); }
+.langs + .cta { margin-top: 18px; }
+.step .nobank { margin-top: 14px; font-size: 14.5px; color: var(--mute); }
+
+/* 네 걸음 */
+section { padding: 96px 0; }
+.band { background: var(--wash); }
+h2 { margin: 0; font-size: clamp(30px, 3.8vw, 44px); line-height: 1.18; letter-spacing: -.028em; font-weight: 760; }
+.lead { margin: 14px 0 0; max-width: 620px; font-size: 18.5px; color: var(--ink2); }
+.center { text-align: center; }
+.center .lead { margin-left: auto; margin-right: auto; }
+.step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; margin-top: 88px; }
+.step.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.step.flip .txt { order: 2; }
+.step .k { display: inline-flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 14.5px; font-weight: 650; color: var(--acc-ink); }
+.step .k b { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--acc-soft); font-variant-numeric: tabular-nums; }
+.step h3 { margin: 0; font-size: clamp(25px, 2.6vw, 31px); line-height: 1.28; letter-spacing: -.022em; font-weight: 720; text-wrap: balance; }
+.step p { margin: 14px 0 0; color: var(--ink2); }
+.step ul { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15.5px; color: var(--ink2); }
+.step li { position: relative; padding-left: 22px; }
+.step li::before { content: ''; position: absolute; left: 3px; top: .62em; width: 9px; height: 2px; border-radius: 2px; background: var(--acc); }
+.step .shot { border-radius: 12px; }
+
+/* 휴대폰 */
+.phone { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 72px; align-items: center; }
+.device { width: 300px; padding: 10px; border-radius: 44px; background: #16161c; box-shadow: var(--shadow); }
+.device img { display: block; width: 100%; height: auto; border-radius: 34px; }
+
+/* 비교 */
+.cmp { width: 100%; margin-top: 40px; border-collapse: collapse; font-size: 15.5px; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 20, 50, .05); }
+.cmp th, .cmp td { padding: 15px 20px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.cmp thead th { font-size: 14px; font-weight: 650; color: var(--mute); background: #fff; }
+.cmp thead th:nth-child(2) { color: var(--acc-ink); }
+.cmp tbody th { width: 26%; font-weight: 650; }
+.cmp td { width: 37%; color: var(--ink2); }
+.cmp tr:last-child th, .cmp tr:last-child td { border-bottom: 0; }
+.mk { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; }
+.mk.y { color: var(--ok); } .mk.n { color: var(--no); }
+
+/* 알아 두실 것 */
+.notes { margin: 36px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+.notes li { padding: 22px 0; border-top: 1px solid var(--line); }
+.notes b { display: block; margin-bottom: 6px; font-size: 16.5px; }
+.notes li > span { display: block; color: var(--ink2); font-size: 15.5px; }
+
+.last { text-align: center; padding: 104px 0 110px; }
+.last p { margin: 14px auto 30px; color: var(--ink2); }
+footer { border-top: 1px solid var(--line); padding: 30px 0 44px; font-size: 13.5px; color: var(--mute); }
+footer .wrap { display: flex; gap: 10px 28px; flex-wrap: wrap; align-items: baseline; }
+footer a { color: var(--mute); }
+footer .grow { flex: 1 1 420px; }
+
+@media (max-width: 900px) {
+  .top nav a:not(.btn) { display: none; }
+  .hero { padding-top: 56px; }
+  section { padding: 72px 0; }
+  .step, .phone { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 64px; }
+  .step.flip { grid-template-columns: minmax(0, 1fr); }
+  .step.flip .txt { order: 0; }
+  .phone .device { margin: 0 auto; }
+  .notes { grid-template-columns: minmax(0, 1fr); }
+  .cmp th, .cmp td { padding: 12px 12px; }
+  .stage::before { inset: 40px -20px 0; }
+}
+@media (max-width: 560px) {
+  .cmp, .cmp thead, .cmp tbody, .cmp tr, .cmp th, .cmp td { display: block; width: 100% !important; }
+  .cmp thead { display: none; }
+  .cmp tbody th { padding-bottom: 4px; border: 0; }
+  .cmp td { padding-top: 4px; border: 0; }
+  .cmp td::before { content: attr(data-h); display: block; font-size: 12.5px; font-weight: 650; color: var(--mute); }
+  .cmp tr { border-bottom: 1px solid var(--line); padding: 6px 0 10px; }
+  .brand small { display: none; }
+  .lg button { padding: 0 14px; }
+  .lg .soon { padding: 2px 10px 6px; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .hl, .hl > span { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="y" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".14"/><path d="m6 10.3 2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="n" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor" opacity=".18"/><path d="M6.5 10h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="go" viewBox="0 0 20 20"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#" title="맨 위로">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#464fc8"/><path d="M9 11h14M9 16h10M9 21h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      한 문장씩 <small lang="fr" data-motto>Phrase par phrase</small>
+    </a>
+    <nav>
+      <a href="#tour" title="읽기 · 말하기 · 시험 · 약점, 네 걸음 둘러보기">둘러보기</a>
+      <a href="#ask" title="내 글 풀이와 채점에 AI를 쓰는 세 가지 방법">AI 쓰는 법</a>
+      <a href="#compare" title="체험판에서 되는 것과 내 PC 판에서만 되는 것">체험판과 PC 판</a>
+      <a href="#notes" title="공식 시험과의 관계 · 기록이 저장되는 곳 · 음성 인식">알아 두실 것</a>
+      <a class="btn primary sm" href="app/" title="설치 없이 이 브라우저에서 바로 엽니다">체험판 열기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span data-exam>DELF</span> 준비 · <i lang="fr" data-motto>Phrase par phrase</i></p>
+    <h1 aria-label="프랑스어 · 스페인어 글을 한 문장씩."><span class="hl" aria-hidden="true"><span>프랑스어</span></span> <span aria-hidden="true">글을<br>한 문장씩.</span></h1>
+    <p class="sub" id="sub">문장마다 번역 · 낱말 · 문법을 보고, 소리 내어 따라 말하고, 시험 형식으로 실력을 잽니다.</p>
+    <div class="langs">
+      <div class="lg" role="group" aria-label="공부할 언어" id="lg"></div>
+      <p class="lg-note" id="lgNote" role="status"></p>
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="app/" title="설치 없이 이 브라우저에서 바로 엽니다. 처음에는 약 17MB를 받습니다"><span id="goText">체험판 열기</span> <svg aria-hidden="true"><use href="#go"/></svg></a>
+      <a class="btn ghost" href="#tour" title="아래로 내려가 네 걸음을 봅니다">무엇을 하나요</a>
+    </div>
+    <p class="meta">설치 · 가입 없음 · 처음 열 때 약 17MB · PC의 크롬 · 엣지에서 가장 잘 됩니다</p>
+    <div class="stage">
+      <figure class="shot"><picture><source id="heroZoom" media="(max-width: 560px)" srcset="shots/a_zoom.webp" width="1560" height="1150"><img id="heroShot" src="shots/a_read.webp" width="2720" height="1720" alt="글 읽기 화면: 두 문장을 끝내 접고, 세 번째 문장의 번역과 낱말 · 문법 분석을 펼친 모습"></picture></figure>
+    </div>
+    <p class="hero-cap" id="heroCap">체험판의 실제 화면 — 예문 「Les villes face à la chaleur」(B2)를 읽는 중</p>
+  </div>
+</div>
+
+<section id="tour" class="band">
+  <div class="wrap">
+    <div class="center">
+      <h2>하루 공부는 네 걸음</h2>
+      <p class="lead">글 하나를 고르면 읽기에서 말하기, 시험, 약점 연습까지 이어집니다.</p>
+    </div>
+
+    <div class="step">
+      <div class="txt">
+        <p class="k"><b>01</b>읽기</p>
+        <h3>모르는 곳만 골라 봅니다</h3>
+        <p>글을 문장으로 나누고, 문장마다 한국어 번역과 낱말 · 문법 설명을 붙입니다. 다 읽은 문장은 체크해서 접습니다.</p>
+        <ul>
+          <li>낱말마다 성 · 수와 DELF 수준을 표시합니다</li>
+          <li>다시 볼 낱말은 책갈피로 기억 노트에 담습니다</li>
+          <li>동사 7천여 개의 활용표와 이해 문제가 들어 있습니다</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="shots/a_zoom.webp" width="1560" height="1150" loading="lazy" alt="문장 체크와 낱말 분석: double · faire baisser · lieux de rencontre"></figure>
+    </div>
+
+    <div class="step flip">
+      <div class="txt">
+        <p class="k"><b>02</b>말하기</p>
+        <h3>듣고 따라 말하면, 다르게 들린 낱말이 보입니다</h3>
+        <p>원문을 듣고 따라 말하면 음성 인식이 알아들은 말을 원문과 견줍니다. 발음 점수가 아니라 어느 낱말이 다르게 들렸는지를 보여 줍니다.</p>
+        <ul>
+          <li>1분 요약: 말 빠르기 · 멈춤 · 연결어를 잽니다</li>
+          <li>DELF에 쓰기 좋은 표현 94개를 묶음별로 모았습니다</li>
+          <li>녹음은 다시 들을 수 있게 이 브라우저에 남습니다</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="shots/b_zoom.webp" width="1560" height="1360" loading="lazy" alt="따라 말하기 결과: 원문 위에 다르게 들린 낱말 des → les 표시, 맞게 들린 비율 88%"></figure>
+    </div>
+
+    <div class="step">
+      <div class="txt">
+        <p class="k"><b>03</b>시험</p>
+        <h3>DELF 형식으로 지금 수준을 잽니다</h3>
+        <p>듣기 · 읽기 · 쓰기 · 말하기를 진단 시험과 영역별 시험으로 봅니다. 점수는 25점 만점으로 바꿔 합격선과 견줍니다.</p>
+        <ul>
+          <li>진단 시험은 A2 · B1 · B2 문제를 한 번에 풀어 수준을 잽니다</li>
+          <li>틀린 문제마다 정답 · 근거 문장 · 한국어 풀이가 나옵니다</li>
+          <li>합격선: 합계 50 / 100점, 영역마다 5 / 25점 이상</li>
+        </ul>
+        <p class="nobank" id="nobank" hidden></p>
+      </div>
+      <figure class="shot"><img src="shots/c_zoom.webp" width="1560" height="1160" loading="lazy" alt="듣기 진단 결과: 16.5 / 25, 잰 수준 B1, 수준별 A2 3/3 · B1 2/3 · B2 1/3"></figure>
+    </div>
+
+    <div class="step flip">
+      <div class="txt">
+        <p class="k"><b>04</b>약점</p>
+        <h3>틀린 것은 저절로 모이고, 할 일은 순서대로</h3>
+        <p>틀린 문제와 고친 문장, 따라 말하기에서 자꾸 다르게 들린 낱말이 실수 노트에 모입니다. 내 실력 화면은 강화할 것을 위에서부터 보여 줍니다.</p>
+        <ul>
+          <li>같은 실수가 또 나오면 횟수가 늘고 묶음으로 연습합니다</li>
+          <li>기억 노트의 낱말 · 문법은 날짜를 두고 다시 봅니다</li>
+          <li>공부한 내용은 인쇄하거나 엑셀 · Word · 한글 파일로 받습니다</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="shots/d_zoom.webp" width="1560" height="1440" loading="lazy" alt="DELF 준비 화면: B2 합격선과 견주기, 강화할 것 여섯 가지"></figure>
+    </div>
+  </div>
+</section>
+
+<section id="ask">
+  <div class="wrap">
+    <div class="step">
+      <div class="txt">
+        <p class="k"><b>AI</b>내 글로 공부하기</p>
+        <h3>내 글 풀이와 채점은 내가 쓰는 AI로 합니다</h3>
+        <p>AI가 처음 필요할 때 쓰는 법을 고릅니다. 내 AI를 이어 두면 누를 때마다 저절로 채우고, 키가 없으면 앱이 만든 질문을 쓰던 AI에 붙여 넣으면 됩니다.</p>
+        <ul>
+          <li><b>내 AI 연결</b> OpenRouter 로그인(무료 모델 하루 50번) 또는 Claude · OpenAI · Gemini의 API 키</li>
+          <li><b>직접 물어보고 붙여 넣기</b> ChatGPT · Claude 구독이나 에이닷올 같은 무료 AI로, 키 없이</li>
+          <li>키는 이 브라우저에만 두고, 고른 회사로만 보냅니다. 중간 서버가 없습니다</li>
+          <li>번역 · 낱말 · 문법, 이해 문제, 쓰기와 말하기 채점, 약점 연습까지 됩니다</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="shots/h_ways.webp" width="1356" height="862" loading="lazy" alt="AI를 어떻게 쓸까요 창: 내 AI 연결 · 직접 물어보고 붙여 넣기 · AI 없이 둘러보기"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap phone">
+    <div>
+      <h2>휴대폰 브라우저에서도</h2>
+      <p class="lead">화면이 휴대폰 폭에 맞춰 바뀌고, 메뉴는 아래 단추 줄로 내려갑니다. 처음 열 때 받는 약 17MB는 와이파이에서 받으시길 권합니다.</p>
+    </div>
+    <div class="device"><img src="shots/f_phone.webp" width="780" height="1688" loading="lazy" alt="휴대폰 폭의 글 읽기 화면"></div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>체험판과 내 PC 판</h2>
+    <p class="lead">체험판에는 우리 서버가 없고 모두 이 브라우저 안에서 돕니다. 예문과 시험 문제는 실제 AI로 미리 만들어 넣었고, 새 글 풀이와 채점은 내 AI를 잇거나 쓰던 AI에 물어서 합니다.</p>
+    <table class="cmp">
+      <thead><tr><th></th><th>체험판 (이 브라우저)</th><th>내 PC 판</th></tr></thead>
+      <tbody>
+        <tr><th>배우는 언어</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>프랑스어 · 스페인어</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>프랑스어 · 스페인어</td></tr>
+        <tr><th>읽을 글</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>예문 8편 (프랑스어 5 · 스페인어 3)</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>수준에 맞춘 기사를 날마다 5편</td></tr>
+        <tr><th>번역 · 낱말 · 문법 분석</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>예문에는 미리, 내 글은 내 AI 또는 붙여 넣기로</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>가져온 어느 글이든</td></tr>
+        <tr><th>새 글 붙여 넣기</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>글자 · 사진(내 AI를 이으면), 주소는 안 됨</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>사진 · 주소로도 가져오고 바로 분석</td></tr>
+        <tr><th>따라 말하기 · 1분 요약</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>잰 숫자는 바로, 피드백은 AI에게 물어서</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>AI 피드백과 다듬은 요약까지</td></tr>
+        <tr><th>듣기 · 읽기 시험</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>미리 만든 문제에서 골라 냄, 다 풀면 내 AI로 새로</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>볼 때마다 새 문제</td></tr>
+        <tr><th>쓰기 · 말하기 시험</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>채점은 AI에게 물어서</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>채점표 · 고칠 문장 · 다듬은 예</td></tr>
+        <tr><th>약점만 겨눈 연습 문제</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>내 AI를 이으면</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>됨</td></tr>
+        <tr><th>실수 노트 · 기억 노트 · 내 실력</th><td data-h="체험판"><svg class="mk y"><use href="#y"/></svg>모두 됨</td><td data-h="내 PC 판"><svg class="mk y"><use href="#y"/></svg>모두 됨</td></tr>
+        <tr><th>기록이 남는 곳</th><td data-h="체험판">이 브라우저 안 (백업 파일로 옮김)</td><td data-h="내 PC 판">내 PC 폴더</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="wrap">
+    <h2>알아 두실 것</h2>
+    <ul class="notes">
+      <li><b>공식 시험과 관계없습니다 (DELF · DELE)</b><span>개인이 만든 공부 도구입니다. 점수와 잰 수준은 연습 기록이며 공식 채점이 아닙니다.</span></li>
+      <li><b>내용은 AI로 만들었습니다</b><span>예문 · 번역 · 해설 · 시험 문제는 AI(Claude)로 만들었습니다. 틀린 곳이 있을 수 있습니다.</span></li>
+      <li><b>AI는 다른 회사의 서비스입니다</b><span>보내는 글과 요금은 그 회사(OpenRouter · Anthropic · OpenAI · 구글 등)의 약관을 따릅니다. 유료 키는 쓴 만큼 돈이 들고, 무료 모델은 보낸 글을 학습에 쓸 수 있으니 개인정보는 넣지 마세요. 에이닷올 · 이음큐브 · 톡톡박사도 이 앱과 제휴한 곳이 아닙니다.</span></li>
+      <li><b>API 키는 이 브라우저에만 둡니다</b><span>공부 기록과 백업 파일에는 넣지 않습니다. 공용 PC에서는 「이 브라우저에 기억하기」를 끄고, 다 쓰면 설정에서 [연결 끊기]를 누르세요.</span></li>
+      <li><b>기록은 이 브라우저에만 남습니다</b><span>공부 기록과 녹음은 어디로도 보내지 않습니다. 브라우저의 사이트 데이터를 지우면 함께 지워지니, 남기려면 [백업]에서 파일로 받아 두세요.</span></li>
+      <li><b>음성 인식은 브라우저 기능입니다</b><span>크롬 · 엣지는 말을 알아듣기 위해 소리를 구글 · 마이크로소프트 서버로 보냅니다. 마이크는 말하기 단추를 누를 때만 켜집니다.</span></li>
+      <li><b>한 번에 한 탭에서 엽니다</b><span>기록이 섞이지 않게 두 번째 탭에서는 열리지 않습니다. 쓰던 탭으로 돌아가 주세요.</span></li>
+      <li><b>처음 상태로 돌아가기</b><span>설정의 [체험판 처음부터]를 누르면 기록을 지우고 예문부터 다시 시작합니다. PC 화면에서는 왼쪽 아래 [처음부터]도 됩니다.</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="last band">
+  <div class="wrap">
+    <h2>예문 한 편부터 시작해 보세요</h2>
+    <p>수준을 고르면 오늘 할 일이 나옵니다. 예문은 한 편에 아홉 · 열 문장입니다.</p>
+    <a class="btn primary" href="app/" title="설치 없이 이 브라우저에서 바로 엽니다">체험판 열기 <svg aria-hidden="true"><use href="#go"/></svg></a>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>한 문장씩 체험판 v0.3 · 2026-12-16</span>
+    <span class="grow">브라우저 안 파이썬 Pyodide (MPL-2.0) · Python (PSF) · 동사 활용 자료 Verbiste (GPL-2.0+) · verbecc (LGPL-3.0) · 글꼴 Pretendard를 줄인 판 (OFL-1.1)</span>
+    <a href="licenses/" title="쓰인 오픈소스와 라이선스 전문">오픈소스 고지</a>
+  </div>
+</footer>
+
+<script type="application/json" id="langs">[{"code": "fr", "ko": "프랑스어", "name": "Français", "ready": true, "color": "#2b4c8c", "exam": "DELF", "motto": "Phrase par phrase", "docs": 5, "bank": true, "shot": {"shot": "a_read", "zoom": "a_zoom", "doc": "Les villes face à la chaleur", "level": "B2"}}, {"code": "es", "ko": "스페인어", "name": "Español", "ready": true, "color": "#b1471d", "exam": "DELE", "motto": "Frase a frase", "docs": 3, "bank": true, "shot": {"shot": "a_read_es", "zoom": "a_zoom_es", "doc": "El turismo que no cabe en el barrio", "level": "B2"}}, {"code": "en", "ko": "영어", "name": "English", "ready": false, "color": "#27715f"}, {"code": "zh", "ko": "중국어", "name": "中文", "ready": false, "color": "#a12f2b"}]</script>
+<script>
+// 줄 맞춤: 마지막 줄이 1/3 보다 짧게 남으면 자간을 조금씩 좁히고, 그래도 안 되면 줄 길이를 고르게
+const LineFit = {
+  SEL: '.sub, .nobank, .lead, .meta, .step .txt > p:not(.k), .step li, .notes li > span, .last p, .cmp td, .hero-cap, footer .grow',
+  measure(el) {   // 글자(글 덩어리)의 줄만 센다: 안쪽 요소의 테두리 상자는 빼고
+    const ls = [];
+    const rects = [];
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) { const r = document.createRange(); r.selectNodeContents(tw.currentNode); rects.push(...r.getClientRects()); }
+    for (const x of rects) {
+      if (!x.width) continue;
+      const l = ls.find((y) => Math.abs(y.top - x.top) < 5);
+      if (l) { l.l = Math.min(l.l, x.left); l.r = Math.max(l.r, x.right); } else ls.push({ top: x.top, l: x.left, r: x.right });
+    }
+    if (ls.length < 2) return true;
+    const cs = getComputedStyle(el);
+    const W = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (W <= 0) return true;
+    ls.sort((a, b) => a.top - b.top);
+    const last = ls[ls.length - 1];
+    return (last.r - last.l) / W >= 1 / 3;
+  },
+  one(el) {
+    if (el.dataset.fit) { el.style.letterSpacing = ''; el.style.removeProperty('text-wrap'); delete el.dataset.fit; }
+    if (!el.offsetParent || this.measure(el)) return;
+    el.dataset.fit = '1';
+    const cs = getComputedStyle(el);
+    const fs = parseFloat(cs.fontSize), base = parseFloat(cs.letterSpacing) || 0;
+    for (let k = 1; k <= 5; k++) {
+      el.style.letterSpacing = (base - fs * 0.01 * k).toFixed(2) + 'px';
+      if (this.measure(el)) return;
+    }
+    el.style.letterSpacing = '';
+    el.style.setProperty('text-wrap', 'balance');
+  },
+  run() { for (const el of document.querySelectorAll(this.SEL)) this.one(el); },
+  soon() { clearTimeout(this.t); this.t = setTimeout(() => this.run(), 120); },
+};
+// 낱말 묶기: 「·」은 앞 낱말에 붙이고(줄 첫머리에 오지 않게), 괄호 · 꺾쇠가 붙은 낱말은 한 덩어리로
+function glue(root) {
+  const re = /[^\s[(「]*[[(「][^\])」]{0,24}[\])」][^\s]*/g;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('script, style, svg, .nw') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const nodes = [];
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  for (const n of nodes) {
+    const t = n.nodeValue.replace(/ · /g, '\u00a0· ');
+    re.lastIndex = 0;
+    if (!re.test(t)) { n.nodeValue = t; continue; }
+    re.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    let at = 0, m;
+    while ((m = re.exec(t))) {
+      if (m.index > at) frag.append(t.slice(at, m.index));
+      const sp = document.createElement('span'); sp.className = 'nw'; sp.textContent = m[0]; frag.append(sp);
+      at = m.index + m[0].length;
+    }
+    if (at < t.length) frag.append(t.slice(at));
+    n.replaceWith(frag);
+  }
+}
+glue(document.body);
+
+// 지원 언어(만들 때 앱의 목록에서 옴): 고르기 전에는 이름이 차례로 바뀌고, 고르면 그 언어로 고정한다(앱과 같은 자리에 기억)
+const Lang = {
+  KEY: 'hm.lang', all: JSON.parse(document.getElementById('langs').textContent), at: 0, pin: null, t: 0,
+  $: (id) => document.getElementById(id),
+  get on() { return this.all.filter((x) => x.ready); },
+  load() { let v = null; try { v = localStorage.getItem(this.KEY); } catch { v = null; } return this.on.some((x) => x.code === v) ? v : null; },
+  save(v) {
+    try { for (const s of [localStorage, sessionStorage]) { if (v) s.setItem(this.KEY, v); else s.removeItem(this.KEY); } } catch { /* 저장을 막은 브라우저: 주소(?l=)로만 넘긴다 */ }
+  },
+  init() {
+    const box = this.$('lg');
+    for (const x of this.on) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.l = x.code; b.style.setProperty('--lc', x.color);
+      b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.6 3.6 7.4-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const s = document.createElement('small'); s.lang = x.code; s.textContent = x.name;
+      b.append(x.ko, s);
+      b.addEventListener('click', () => { const v = this.pin === x.code ? null : x.code; this.save(v); this.set(v); });
+      box.append(b);
+    }
+    const soon = this.all.filter((x) => !x.ready);
+    if (soon.length) { const s = document.createElement('span'); s.className = 'soon'; s.textContent = '준비 중: ' + soon.map((x) => x.ko).join('\u00a0· '); box.append(s); }
+    this.texts = { sub: this.$('sub').textContent, cap: this.$('heroCap').textContent };
+    this.set(this.load(), true);
+    addEventListener('pageshow', (e) => { if (e.persisted) this.set(this.load(), true); });        // 앱에서 뒤로 돌아왔을 때
+    addEventListener('storage', (e) => { if (e.key === this.KEY) this.set(this.load(), true); });   // 다른 탭에서 바꿨을 때
+  },
+  put(id, text) { const el = this.$(id); el.textContent = text; glue(el); },
+  set(code, quick) {
+    this.pin = code; clearInterval(this.t);
+    const x = this.on.find((y) => y.code === code);
+    if (x) this.show(this.on.indexOf(x), quick); else { this.show(quick ? 0 : this.at, true); if (this.on.length > 1) this.t = setInterval(() => { if (!document.hidden) this.show((this.at + 1) % this.on.length); }, 2600); }
+    for (const b of this.$('lg').querySelectorAll('button')) {
+      const y = this.on.find((z) => z.code === b.dataset.l); const p = y.code === code;
+      b.setAttribute('aria-pressed', String(p));
+      b.title = p ? '고정을 풀고 다시 차례로 보여 줍니다' : `${y.ko}로 고정합니다. 체험판도 ${y.ko}로 열립니다`;
+    }
+    this.$('lgNote').textContent = x && !x.bank ? `${x.ko}로 고정했습니다. ${x.exam} 시험 문제는 아직 PC 판에만 있습니다` : x ? `${x.ko}로 고정했습니다. 다시 누르면 풀립니다` : '하나를 고르면 그 언어로 고정됩니다';
+    this.put('sub', x && !x.bank ? '문장마다 번역 · 낱말 · 문법을 보고, 소리 내어 따라 말합니다.' : x ? `문장마다 번역 · 낱말 · 문법을 보고, 소리 내어 따라 말하고, ${x.exam} 형식 시험을 봅니다.` : this.texts.sub);
+    this.$('goText').textContent = x ? `${x.ko} 체험판 열기` : '체험판 열기';
+    for (const a of document.querySelectorAll('a[href^="app/"]')) a.setAttribute('href', x ? 'app/?l=' + x.code : 'app/');
+    const s = (x || this.on[0]).shot || this.on[0].shot;
+    this.$('heroShot').src = `shots/${s.shot}.webp`; this.$('heroZoom').srcset = `shots/${s.zoom}.webp`;
+    this.put('heroCap', `체험판의 실제 화면 — 예문 「${s.doc}」(${s.level})를 읽는 중`);
+    const nb = this.$('nobank'); nb.hidden = !(x && !x.bank); if (!nb.hidden) this.put('nobank', `위 그림은 프랑스어 시험입니다. ${x.ko}(${x.exam}) 시험 문제는 체험판에 아직 없습니다.`);
+    LineFit.soon();
+  },
+  show(i, quick) {                       // 첫 제목의 언어 이름 · 시험 이름 · 표어를 i 번째 언어로
+    this.at = i; const x = this.on[i]; const hl = document.querySelector('.hl'); const w = hl.firstElementChild;
+    for (const b of this.$('lg').querySelectorAll('button')) b.classList.toggle('cur', b.dataset.l === x.code);
+    const put = () => {
+      w.textContent = x.ko; hl.style.setProperty('--lc', x.color);
+      for (const el of document.querySelectorAll('[data-motto]')) { el.textContent = x.motto; el.lang = x.code; }
+      for (const el of document.querySelectorAll('[data-exam]')) el.textContent = x.exam;
+    };
+    clearTimeout(this.s);
+    if (quick || w.textContent === x.ko) { hl.classList.remove('out', 'in'); hl.style.width = ''; put(); return; }
+    hl.classList.add('out');
+    this.s = setTimeout(() => {
+      const a = hl.getBoundingClientRect().width; hl.classList.add('in'); hl.classList.remove('out'); hl.style.width = ''; put();
+      const b = hl.getBoundingClientRect().width; hl.style.width = a + 'px'; void hl.offsetWidth;     // 이름 길이가 달라도(영어 · 프랑스어) 옆 글이 부드럽게 따라온다
+      hl.style.width = b + 'px'; hl.classList.remove('in');
+      this.s = setTimeout(() => { hl.style.width = ''; }, 360);
+    }, 200);
+  },
+};
+Lang.init();
+window.addEventListener('resize', () => LineFit.soon());
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => LineFit.run());
+</script>
+</body>
+</html>

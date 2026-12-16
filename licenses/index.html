@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오픈소스 고지 — 한 문장씩 체험판</title>
+<style>
+@font-face { font-family: 'Hanmunjang Intro Sans'; src: url('../fonts/intro-sans.woff2') format('woff2'); font-weight: 45 920; font-display: swap; }
+:root { --ink: #1b1b21; --ink2: #3a3a44; --mute: #686874; --line: rgba(24, 24, 48, .1); --acc-ink: hsl(236 54% 41%); }
+body { margin: 0; font-family: 'Hanmunjang Intro Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; color: var(--ink); line-height: 1.65; word-break: keep-all; }
+main { width: min(780px, calc(100% - 40px)); margin: 56px auto 80px; }
+h1 { font-size: 32px; letter-spacing: -.02em; margin: 0 0 8px; }
+p { color: var(--ink2); }
+a { color: var(--acc-ink); }
+table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 14px 10px; border-top: 1px solid var(--line); }
+th { width: 34%; }
+td small { display: block; color: var(--mute); }
+.back { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../" title="소개 화면으로">← 한 문장씩 소개</a></p>
+  <h1>오픈소스 고지</h1>
+  <p>체험판에는 아래 오픈소스가 들어 있습니다. 라이선스 전문은 각 줄의 파일에 있습니다. 나머지 화면 · 엔진 코드와 예문 · 해설은 이 체험판을 위해 만든 것입니다.</p>
+  <table>
+    <tr><th>Pyodide 314.0.8</th><td>브라우저 안에서 파이썬을 돌리는 실행 환경(변경 없이 그대로 씀) · Mozilla Public License 2.0<br><a href="MPL-2.0.txt" title="MPL-2.0 전문">MPL-2.0.txt</a> · 원본 코드 <a href="https://github.com/pyodide/pyodide/tree/314.0.8" title="Pyodide 원본 코드(GitHub)">github.com/pyodide/pyodide</a></td></tr>
+    <tr><th>Python 3.14 표준 라이브러리</th><td>Pyodide 에 들어 있는 CPython · Python Software Foundation License<br><a href="Python-PSF.txt" title="PSF 라이선스 전문">Python-PSF.txt</a></td></tr>
+    <tr><th>Verbiste 동사 활용 자료</th><td>Pierre Sarrazin · GNU GPL 2.0 이상 · 동사 7,011개 활용표(<span lang="en">conj-data.json</span>)의 원자료<br><a href="GPL-2.0.txt" title="GPL-2.0 전문">GPL-2.0.txt</a> · 원자료와 바꾸는 스크립트 <a href="verbiste/verbs-fr.xml" title="동사 목록 원자료">verbs-fr.xml</a> · <a href="verbiste/conjugations-fr.xml" title="활용 규칙 원자료">conjugations-fr.xml</a> · <a href="verbiste/build_conj.py" title="원자료를 화면용 JSON 으로 바꾸는 스크립트">build_conj.py</a></td></tr>
+    <tr><th>verbecc</th><td>Brett Tolbert · Verbiste 자료를 다듬은 판 · GNU LGPL 3.0<br><a href="LGPL-3.0-verbecc.txt" title="LGPL-3.0 전문">LGPL-3.0-verbecc.txt</a></td></tr>
+    <tr><th>Pretendard (줄인 판)</th><td>길형진 · SIL Open Font License 1.1 · 소개 화면에 쓰인 글자만 남겨 다른 이름(<span lang="en">Hanmunjang Intro Sans</span>)으로 씀<br><a href="Pretendard-OFL-1.1.txt" title="OFL-1.1 전문">Pretendard-OFL-1.1.txt</a></td></tr>
+  </table>
+</main>
+</body>
+</html>

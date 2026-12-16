@@ -1,0 +1,7 @@
+배경 그림 — 자유 이용 사진(CC0 · 퍼블릭 도메인)에서 건물만 오려 판화처럼 4단계 명암으로 바꾼 것 (Wikimedia Commons)
+색은 화면(app.css 의 --land)이 입힌다. <언어>.webp = 밝은 화면, <언어>-d.webp = 어두운 화면. 만드는 법: tools/mk_land.py
+
+fr  Tour Eiffel Wikimedia Commons.jpg — Benh LIEU SONG (퍼블릭 도메인)
+es  Basílica i Temple Expiatori de la Sagrada Família taken by Lensicle.jpg — Lensicle (CC0)
+en  Statue of Liberty - New York - April 2024.jpg — Ombrellino brain (CC0)
+zh  20200110 Temple of Heaven-1.jpg — Balon Greyjoy (CC0)

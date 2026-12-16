@@ -1313,6 +1313,18 @@ textarea.dl-write { font: 16px/1.75 var(--fr); min-height: 340px; }
 .q-g { margin-top: 5px; padding-left: 10px; border-left: 2px solid var(--v); } .q-g .chip { margin-left: 6px; } .q-g .small { color: var(--ink2); }
 .q-m { display: flex; gap: 8px; padding: 4px 8px 4px 0; color: var(--ink); text-decoration: none; line-height: 1.45; } .q-m:hover { color: var(--acc-ink); text-decoration: none; } .q-m svg { width: 15px; height: 15px; margin-top: 3px; color: var(--mute); } .q-m small { display: block; color: var(--mute); }
 .q-wait { color: var(--mute); padding: 8px 0; } .q-wait .spin { --sp: var(--acc); } .q-err { color: var(--bad); padding: 8px 0; }
+/* 물어보기(v0.8, ask.js) */
+.q-askb { height: 38px; padding: 0 14px; border-radius: 12px; font-weight: 650; flex: none; }
+.q-about[hidden] { display: none; } #quick:not(.open) .q-about { display: none; }
+.q-about { display: flex; align-items: center; gap: 8px; padding: 5px 20px 5px 24px; border-top: 1px solid var(--line); background: var(--acc-soft); color: var(--acc-ink); flex: none; } .q-about > svg { width: 16px; height: 16px; flex: none; } .q-about + .q-bar { border-top: 0 !important; }
+.q-ab-l { font-size: 13px; font-weight: 650; white-space: nowrap; } .q-ab-t { flex: 1; min-width: 0; font-family: var(--fr); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .q-about .icon-btn { width: 28px; height: 28px; color: inherit; }
+.q-ask0 { display: grid; gap: 9px; padding: 10px 0; } .q-asks { display: flex; flex-wrap: wrap; gap: 7px; }
+.q-cols.k-ask { grid-template-columns: minmax(0, 780px); }
+.q-quote { border-left: 3px solid var(--acc); padding: 1px 0 1px 11px; margin-bottom: 7px; font-family: var(--fr); } .q-quote small { display: block; font-family: var(--ui); color: var(--mute); }
+.q-qt { font-size: 16.5px; font-weight: 700; } .q-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 9px 0 6px; } .q-why { color: var(--mute); font-size: 13.5px; flex: 1 1 260px; }
+.q-ans { display: grid; gap: 5px; line-height: 1.65; } .q-al { display: flex; align-items: flex-start; gap: 4px; } .q-al > span { min-width: 0; } .q-al.li { padding-left: 15px; position: relative; } .q-al.li::before { content: ""; position: absolute; left: 3px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--acc); } .q-al .icon-btn { width: 26px; height: 26px; flex: none; }
+.q-wait.row { gap: 9px; } .q-byl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 9px; }
+.nm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin-top: 13px; } .nm-l { flex: 0 0 250px; } .nm-l small { display: block; color: var(--mute); font-size: 13px; } .nm-w { color: var(--warn); font-size: 13px; }
 .q-empty { display: flex; gap: 10px; flex-wrap: wrap; color: var(--mute); padding: 14px 0; } .q-empty b { color: var(--ink2); }
 .q-hist { columns: 2 420px; column-gap: 34px; padding-top: 4px; } .q-hi { display: flex; align-items: center; break-inside: avoid; }
 .q-hb { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 9px; border: 0; background: transparent; text-align: left; cursor: pointer; padding: 5px 6px; border-radius: 8px; } .q-hb:hover { background: var(--hover); }
@@ -1332,6 +1344,7 @@ textarea.dl-write { font: 16px/1.75 var(--fr); min-height: 340px; }
   .sent.done:not(.open) .sline { flex-wrap: nowrap; } .sent.done:not(.open) .sline .fr { flex: 1 1 0; }
   #quick { left: 8px; right: 8px; bottom: 62px; } #quick.open { left: 0; right: 0; bottom: 54px; }
   .q-bar { padding-left: 10px; } .q-bar .q-go { padding: 0 12px; } #quickPaste { display: none; }
+  .q-askb { padding: 0 10px; } .q-askb svg { display: none; } .q-askb .more-w { display: none; } .q-about { padding: 5px 10px 5px 14px; } .nm-l { flex-basis: 100%; }
   #quick.open .q-head, #quick.open .q-out { padding-left: 14px; padding-right: 14px; } #quick.open .q-bar { padding: 7px 10px; } .q-head .q-kind { margin-right: auto; } .q-title { display: none; } #quickHist { font-size: 0; gap: 0; }
   .q-cols, .q-cols.k-sent, .q-cols.k-sent:has(.q-mine) { grid-template-columns: minmax(0, 1fr); }
   #toast { bottom: calc(130px + var(--qh)); } .dl-submit { bottom: calc(128px + var(--qh)); }
@@ -1342,3 +1355,24 @@ textarea.dl-write { font: 16px/1.75 var(--fr); min-height: 340px; }
 }
 
 .dl-note { margin: -18px 0 22px; }
+
+/* ---------- v0.9 무료 AI 질문: AI 를 부르는 단추의 왼쪽 짝 ---------- */
+:root { --free: #12927a; --free-ink: #0b6b59; } [data-theme="dark"] { --free: #3fc3a6; --free-ink: #8fe3cf; }
+.btn.free { background: color-mix(in srgb, var(--free) 11%, var(--paper)); border-color: color-mix(in srgb, var(--free) 34%, var(--line)); color: var(--free-ink); }
+.btn.free:hover { background: color-mix(in srgb, var(--free) 19%, var(--paper)); }
+.btn.free svg { width: 16px; height: 16px; } .btn.free.sm svg { width: 14px; height: 14px; }
+.btn.free.busy::after { border-color: var(--free-ink); border-right-color: transparent; }
+.ai-pair { display: inline-flex; flex: none; max-width: 100%; }
+.ai-pair > .btn.free { border-radius: 11px 0 0 11px; border-right-width: 0; }
+.ai-pair > .btn:last-child { border-radius: 0 11px 11px 0; }
+.ai-pair > .btn.sm.free { border-radius: 8px 0 0 8px; } .ai-pair > .btn.sm:last-child { border-radius: 0 8px 8px 0; }
+.ai-pair > .btn.xl.free { border-radius: 14px 0 0 14px; } .ai-pair > .btn.xl:last-child { border-radius: 0 14px 14px 0; }
+.ai-pair:has(.busy) > .btn:not(.busy) { opacity: .5; pointer-events: none; }
+.tb-ai, .tb-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .tb-view { flex: 1 1 100%; } .tb-ai { gap: 8px 12px; }
+.sent .ask-btn { order: -2; width: 30px; height: 30px; border-radius: 9px; color: var(--free-ink); background: color-mix(in srgb, var(--free) 10%, var(--paper)); box-shadow: inset 0 0 0 1.4px color-mix(in srgb, var(--free) 38%, transparent); margin-right: 4px; }
+.sent .ask-btn:hover { background: color-mix(in srgb, var(--free) 24%, var(--paper)); } .sent .ask-btn svg { width: 17px; height: 17px; }
+.imp-title { flex: 1 1 210px; min-width: 190px; } .imp-title ~ .ai-pair { margin-left: auto; }
+@media (max-width: 760px) {
+  .ai-pair > .btn { padding: 7px 10px; } .ai-pair > .btn.sm { padding: 4px 8px; } .ai-pair > .btn.xl { padding: 11px 13px; font-size: 15px; }
+  .tb-ai { gap: 7px; flex: 1 1 100%; } .tb-ai .ai-pair { flex: 1 1 100%; } .tb-ai .ai-pair > .btn { flex: 1 1 50%; justify-content: center; }
+}

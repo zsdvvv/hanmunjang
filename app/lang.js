@@ -23,7 +23,7 @@ const PROFILES = {
       often: ['être', 'avoir', 'aller', 'faire', 'pouvoir', 'vouloir', 'devoir', 'prendre', 'venir', 'savoir', 'se souvenir', 'falloir'],
       credit: '동사 활용 자료: Verbiste(GPL)' },
     marks: { candy: 'bonbons', star: 'étoiles', heart: 'cœurs', flower: 'fleurs' },
-    rfi: true, quick: 'mettre en œuvre',
+    rfi: true, quick: 'mettre en œuvre', ask: ['depuis 와 pendant 은 어떻게 달라?', '접속법은 언제 써?', '프랑스어로 전화를 끊을 때 뭐라고 해?'],
   },
   es: {
     ko: '스페인어', name: 'Español', exam: 'DELE', tts: 'es-ES', voice: /^es/i, land: '바르셀로나 사그라다 파밀리아',
@@ -47,7 +47,7 @@ const PROFILES = {
       credit: '동사 활용 자료: verbecc · Verbiste(GPL)' },
     marks: { candy: 'caramelos', star: 'estrellas', heart: 'corazones', flower: 'flores' },
     examNote: '실제 DELE는 영역마다 과제(tarea)가 여럿입니다. 여기서는 연습하기 좋게 줄인 문제로 잽니다.',
-    rfi: false, quick: 'tener en cuenta',
+    rfi: false, quick: 'tener en cuenta', ask: ['por 와 para 는 어떻게 달라?', '접속법은 언제 써?', '스페인어로 전화를 끊을 때 뭐라고 해?'],
   },
   en: { ko: '영어', name: 'English', land: '뉴욕 자유의 여신상' },
   zh: { ko: '중국어', name: '中文', land: '베이징 천단' },

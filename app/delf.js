@@ -36,9 +36,9 @@ function spark(trend) {
   s.innerHTML = `<polyline fill="none" points="${xy.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}"/>` + xy.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"/>`).join('');
   const w = h('span', { tip: '최근 시험 점수(25점 환산) 흐름: ' + pts.map((t) => t.s25).join(' → ') }); w.append(s); return w;
 }
+async function makeDrill(group, ai) { const t = await api.post('/api/delf/make', { mode: 'drill', group }, ai); location.hash = '#/exam/' + t.id; }
 async function doFocus(f, after) {
   try {
-    if (f.act === 'drill') { const t = await api.post('/api/delf/make', { mode: 'drill', group: f.group }); location.hash = '#/exam/' + t.id; return; }
     if (f.act === 'train') { await api.post('/api/delf/train', { area: f.area, level: f.level }); toast(`${AREA[f.area].ko} 연습 수준을 ${f.level}(으)로 올렸습니다.`); after && after(); return; }
   } catch (e) { toast(e.message, 'err'); }
 }
@@ -48,7 +48,8 @@ function focusList(items, after) {
     h('span', { class: 'dl-fn' }, i + 1), f.area ? areaChip(f.area) : null,
     h('div', { class: 'grow' }, h('b', {}, f.title), h('div', { class: 'muted small' }, f.why)),
     f.href ? h('a', { class: 'btn sm' + (i === 0 ? ' primary' : ''), href: f.href, tip: f.why }, f.label || '하기', ic('arrow'))
-      : h('button', { class: 'btn sm' + (i === 0 ? ' primary' : ''), tip: f.act === 'drill' ? 'AI가 이 실수만 겨눈 빈칸 문제 6개를 만듭니다' : f.why, onclick: (e) => { busy(e.currentTarget, true); doFocus(f, after); } }, f.label || '하기'))));
+      : f.act === 'drill' ? aiPair('sm' + (i === 0 ? ' primary' : ''), 'AI가 이 실수만 겨눈 빈칸 문제 6개를 만듭니다', '이 실수만 겨눈 빈칸 문제 6개', (ai) => makeDrill(f.group, ai), f.label || '하기')
+      : h('button', { class: 'btn sm' + (i === 0 ? ' primary' : ''), tip: f.why, onclick: (e) => { busy(e.currentTarget, true); doFocus(f, after); } }, f.label || '하기'))));
 }
 
 // ---------- 내 실력 ----------
@@ -192,7 +193,7 @@ PAGES.diag = async (area) => {
       h('ul', { class: 'dl-info' }, info.filter(Boolean).map((x) => h('li', {}, x))),
       last ? h('div', { class: 'muted small' }, `지난 진단 ${whenText(last.finished)} · ${last.s25 ?? ''}${last.s25 !== null && last.s25 !== undefined ? '/25 · ' : ''}`, h('a', { href: '#/exam/' + last.id, tip: '지난 진단 결과' }, '결과 보기')) : null,
       h('div', { class: 'row dl-btns' }, open ? h('a', { class: 'btn primary', href: '#/exam/' + open.id, tip: '하던 진단을 이어서' }, `이어서 (${STATE_KO[open.state]})`)
-        : h('button', { class: 'btn' + (area === a || (!area && a === 'po') ? ' primary' : ''), tip: 'AI가 문제를 만듭니다(30초~1분)', onclick: async (e) => { busy(e.currentTarget, true); try { const t = await api.post('/api/delf/make', { area: a, mode: 'diag' }); location.hash = '#/exam/' + t.id; } catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); } } }, ic('flag'), last ? '다시 재기' : '시작'))));
+        : aiPair(area === a || (!area && a === 'po') ? 'primary' : '', '미리 만든 진단 문제를 바로 냅니다', '진단 문제(미리 만든 것이 있으면 바로)', async (ai) => { const t = await api.post('/api/delf/make', { area: a, mode: 'diag' }, ai); location.hash = '#/exam/' + t.id; }, [ic('flag'), last ? '다시 재기' : '시작']))));
   }
   page.append(grid, h('div', { class: 'note' }, '말하기를 먼저 권합니다(이번 판의 중심). 문제는 AI가 그때그때 새로 만들어 외워서 맞히는 일이 없습니다. 점수는 공식 채점이 아니라 연습 기록입니다.'));
   main.replaceChildren(page);
@@ -217,11 +218,9 @@ PAGES.exam = async (arg, arg2, arg3) => {
       h('div', { class: 'row', style: { marginTop: '10px' } }, h('b', { class: 'nw' }, '종류'), h('div', { class: 'seg' }, [['short', '짧은 시험'], ['exam', '시험처럼']].map(([k, t]) => h('button', { class: pick.mode === k ? 'on' : '', tip: k === 'exam' ? '실제 시험 분량 · 시간' : '분량을 줄인 연습 시험', onclick: () => { pick.mode = k; paint(); } }, t))), h('span', { class: 'muted small' }, time)),
       h('div', { class: 'row', style: { marginTop: '10px' } }, h('b', { class: 'nw' }, '수준'), lvSel,
         ['co', 'ce'].includes(pick.area) ? [h('b', { class: 'nw', style: { marginLeft: '12px' } }, '문제 종류'), h('select', { class: 'in', tip: '고른 종류의 문제를 절반 넘게 넣습니다', onchange: (e) => { pick.focus = e.target.value; } }, h('option', { value: '' }, '골고루'), ...Object.entries(QT_KO).filter(([k]) => k !== 'drill').map(([k, t]) => h('option', { value: k, selected: pick.focus === k }, t + ' 많이')))] : null),
-      h('div', { class: 'row', style: { marginTop: '14px' } }, h('button', { class: 'btn primary xl', tip: 'AI가 문제를 만듭니다(30초~2분). 만드는 동안 다른 화면에 가도 됩니다', onclick: async (e) => {
-        busy(e.currentTarget, true);
-        try { const t = await api.post('/api/delf/make', { area: pick.area, mode: pick.mode, level: pick.level || a.train, focus: pick.focus }); location.hash = '#/exam/' + t.id; }
-        catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); }
-      } }, ic('sparkle'), '문제 만들기'), h('span', { class: 'muted small' }, pick.area === 'po' ? '마이크가 필요합니다(Chrome · Edge).' : '')));
+      h('div', { class: 'row', style: { marginTop: '14px' } }, aiPair('primary xl', '미리 만든 문제를 바로 냅니다. 다 풀었으면 AI가 새로 만듭니다', '시험 문제 만들기(미리 만든 것이 있으면 바로)', async (ai) => {
+        const t = await api.post('/api/delf/make', { area: pick.area, mode: pick.mode, level: pick.level || a.train, focus: pick.focus }, ai); location.hash = '#/exam/' + t.id;
+      }, [ic('sparkle'), '문제 만들기']), h('span', { class: 'muted small' }, pick.area === 'po' ? '마이크가 필요합니다(Chrome · Edge).' : '')));
   };
   paint();
   page.append(box);
@@ -232,6 +231,10 @@ PAGES.exam = async (arg, arg2, arg3) => {
   main.replaceChildren(page);
 };
 
+function waitText(t) {
+  if (t.ai || ASK.mode() !== 'mine') return t.state === 'making' ? '무료 AI의 답을 붙여 넣으면 문제가 나옵니다.' : '무료 AI의 답을 붙여 넣으면 채점이 나옵니다.';
+  return t.state === 'making' ? 'AI가 문제를 만드는 중입니다… (보통 30초~2분)' : 'AI가 채점하는 중입니다… (보통 20초~1분)';
+}
 function waitView(t, msg) {
   const page = h('div', { class: 'page dl-page' });
   const sec = h('b', {}, '0');
@@ -242,7 +245,7 @@ function waitView(t, msg) {
 }
 function testHead(t) {
   return h('div', { class: 'dl-thead' }, h('a', { class: 'small', href: t.mode === 'diag' ? '#/diag' : '#/exam', tip: '목록으로(푼 답은 이 브라우저에 남아 있음)' }, '‹ ', t.mode === 'diag' ? '진단 시험' : '영역별 시험'),
-    h('div', { class: 'row' }, areaChip(t.area), h('span', { class: 'chip lv' }, MODE_KO[t.mode]), h('span', { class: 'chip lv' }, t.mode === 'diag' ? 'A2~B2' : levelName(t.level)),
+    h('div', { class: 'row' }, areaChip(t.area), h('span', { class: 'chip lv' }, MODE_KO[t.mode]), h('span', { class: 'chip lv' }, t.mode === 'diag' ? 'A2~B2' : levelName(t.level)), t.by ? h('span', { class: 'chip', tip: '무료 AI 가 만든 문제입니다. 정답이 틀릴 때가 있습니다' }, `${t.by}가 만든 문제`) : null,
       h('h1', { class: 'pt dl-tt', lang: 'fr' }, t.mode === 'drill' ? (t.groupName || t.title) : (t.title || AREA[t.area].ko + ' ' + MODE_KO[t.mode]))));
 }
 async function runTest(id) {
@@ -251,7 +254,7 @@ async function runTest(id) {
   try { t = await api.get('/api/delf/tests/' + id); } catch (e) { main.replaceChildren(h('div', { class: 'page empty' }, '시험을 찾지 못했습니다: ' + e.message)); return; }
   const here = () => location.hash === '#/exam/' + id;
   if (t.state === 'making' || t.state === 'grading') {
-    main.replaceChildren(waitView(t, t.state === 'making' ? 'AI가 문제를 만드는 중입니다… (보통 30초~2분)' : (ASK.mode() === 'mine' ? 'AI가 채점하는 중입니다…' : 'AI의 답을 붙여 넣으면 채점이 나옵니다.')));
+    main.replaceChildren(waitView(t, waitText(t)));
     for (let n = 0; n < 3600; n++) {
       await sleep(2500); if (!here()) return;
       try { const x = await api.get('/api/delf/tests/' + id); if (x.state !== t.state) return runTest(id); } catch { return; }
@@ -262,13 +265,13 @@ async function runTest(id) {
   page.append(testHead(t));
   if (t.state === 'error') {
     page.append(h('div', { class: 'sheet' }, h('p', {}, '문제를 만들지 못했습니다: ', t.error), h('div', { class: 'row' },
-      h('button', { class: 'btn primary', tip: '같은 조건으로 다시 만듭니다', onclick: async (e) => { busy(e.currentTarget, true); try { const n = await api.post(`/api/delf/tests/${id}/retry`); location.hash = '#/exam/' + n.id; } catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); } } }, '다시 만들기'),
+      aiPair('primary', '같은 조건으로 다시 만듭니다', '같은 조건으로 다시 만들기', async (ai) => { const n = await api.post(`/api/delf/tests/${id}/retry`, {}, ai); location.hash = '#/exam/' + n.id; }, '다시 만들기'),
       h('button', { class: 'btn ghost', tip: '이 시험을 지웁니다', onclick: async () => { await api.del('/api/delf/tests/' + id); location.hash = '#/exam'; } }, '지우기'))));
     main.replaceChildren(page); return;
   }
   if (t.state === 'answered') {
     page.append(h('div', { class: 'sheet' }, h('p', {}, t.error ? ['채점하지 못했습니다: ', t.error] : '채점을 기다리는 중입니다.'),
-      h('button', { class: 'btn primary', tip: '낸 답으로 다시 채점합니다', onclick: async (e) => { busy(e.currentTarget, true); try { await api.post(`/api/delf/tests/${id}/retry`); runTest(id); } catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); } } }, '다시 채점')));
+      aiPair('primary', '낸 답으로 다시 채점합니다', '낸 답으로 다시 채점', async (ai) => { await api.post(`/api/delf/tests/${id}/retry`, {}, ai); runTest(id); }, '다시 채점')));
     main.replaceChildren(page); return;
   }
   if (t.state === 'done') { page.append(...resultView(t)); main.replaceChildren(page); return; }
@@ -361,13 +364,11 @@ function runPe(t, page) {
       h('details', {}, h('summary', {}, '한국어로 보기'), h('div', { class: 'muted' }, t.task_ko)),
       t.checks?.length ? h('div', { class: 'dl-checks' }, h('span', { class: 'muted small' }, '채점 때 보는 것'), ...t.checks.map((c) => h('span', { class: 'chip' }, c))) : null),
     h('div', { class: 'sheet' }, ta, h('div', { class: 'row', style: { marginTop: '10px' } }, h('span', { class: 'muted' }, '쓴 낱말 '), wc, h('span', { class: 'spacer' }),
-      h('button', { class: 'btn primary xl', tip: '쓴 글을 내고 AI 채점을 받습니다(20초~1분)', onclick: async (e) => {
+      aiPair('primary xl', '쓴 글을 내고 AI 채점을 받습니다(20초~1분)', '쓴 글 채점', async (ai) => {
         const n = count();
         if (n < t.words * 0.5 && !confirm(`아직 ${n}낱말입니다(최소 ${t.words}). 그래도 채점할까요?`)) return;
-        busy(e.currentTarget, true);
-        try { await api.post(`/api/delf/tests/${t.id}/submit`, { text: ta.value, sec: clock.sec() }); localStorage.removeItem(key); runTest(t.id); }
-        catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); }
-      } }, ic('check'), '채점 받기'))));
+        await api.post(`/api/delf/tests/${t.id}/submit`, { text: ta.value, sec: clock.sec() }, ai); localStorage.removeItem(key); runTest(t.id);
+      }, [ic('check'), '채점 받기']))));
   count();
 }
 
@@ -418,12 +419,16 @@ function runPo(t, page) {
         h('div', { class: 'dl-eq', lang: 'fr' }, f.q), h('details', {}, h('summary', {}, '한국어 뜻'), h('div', { class: 'muted' }, f.q_ko)), mic.el));
       setTimeout(say, 300);
     } else {
-      body.replaceChildren(h('div', { class: 'sheet dl-wait' }, h('span', { class: 'spin big' }), h('b', {}, '채점을 맡기는 중…')));
-      try { await api.post(`/api/delf/tests/${t.id}/submit`, { sessions: { mono: st.mono, answers: st.answers } }); localStorage.removeItem(key); runTest(t.id); }
-      catch (e) { body.replaceChildren(h('div', { class: 'sheet' }, h('p', {}, e.message), h('button', { class: 'btn primary', tip: '채점 맡기기를 다시 합니다', onclick: draw }, '다시'))); }
+      body.replaceChildren(poDone(t, key, { mono: st.mono, answers: st.answers }));
     }
   };
   draw();
+}
+
+// 다 말했으면 누구에게 채점받을지 고른다(v0.9)
+function poDone(t, key, sessions) {
+  return h('div', { class: 'sheet dl-done' }, h('h2', { style: { marginTop: 0 } }, '다 말했습니다'), h('p', { class: 'muted' }, '말한 것은 모두 저장했습니다. 채점받으면 점수와 고칠 문장이 나옵니다.'),
+    h('div', { class: 'row' }, aiPair('primary xl', '말한 것을 내고 AI 채점을 받습니다(20초~1분)', '말한 것 채점', async (ai) => { await api.post(`/api/delf/tests/${t.id}/submit`, { sessions }, ai); localStorage.removeItem(key); runTest(t.id); }, [ic('check'), '채점 받기'])));
 }
 
 // 말하기 진단: ① 문장 3개 소리 내어 읽기 → ② 질문 3개(A2 · B1 · B2)
@@ -462,9 +467,7 @@ function runPoDiag(t, page) {
       setTimeout(() => TTS.speak(q.q), 300);
       return;
     }
-    body.replaceChildren(h('div', { class: 'sheet dl-wait' }, h('span', { class: 'spin big' }), h('b', {}, '채점을 맡기는 중…')));
-    try { await api.post(`/api/delf/tests/${t.id}/submit`, { sessions: { read: st.read, answers: st.answers } }); localStorage.removeItem(key); runTest(t.id); }
-    catch (e) { body.replaceChildren(h('div', { class: 'sheet' }, h('p', {}, e.message), h('button', { class: 'btn primary', tip: '채점 맡기기를 다시 합니다', onclick: draw }, '다시'))); }
+    body.replaceChildren(poDone(t, key, { read: st.read, answers: st.answers }));
   };
   draw();
 }
@@ -478,7 +481,7 @@ function resultView(t) {
     h('div', { class: 'grow' },
       h('div', { class: 'row' }, t.mode !== 'diag' && v[0] ? h('span', { class: 'chip ' + v[1], tip: v[2] }, `${levelName(t.level)} ${v[0]}`) : null,
         r.est ? h('span', { class: 'chip acc dl-big', tip: t.mode === 'diag' ? '이 진단으로 잰 수준 — 연습 수준이 이것에 맞춰집니다' : '이 결과로 잰 수준' }, `${t.mode === 'diag' ? '잰 수준' : '보인 수준'} ${levelName(r.est)}`) : null,
-        h('span', { class: 'muted small' }, whenText(t.finished), t.sec ? ` · ${fmtSec(t.sec)} 걸림` : '')),
+        r.by ? h('span', { class: 'chip', tip: '무료 AI 가 채점했습니다' }, `${r.by}의 채점`) : null, h('span', { class: 'muted small' }, whenText(t.finished), t.sec ? ` · ${fmtSec(t.sec)} 걸림` : '')),
       scoreBar(r.s25, S.delfGoal?.target?.[t.area] || 15),
       r.overall ? h('p', { class: 'sp-overall' }, r.overall) : null,
       h('div', { class: 'muted small', tip: '듣기 · 읽기는 맞힌 비율, 쓰기 · 말하기는 AI가 항목마다 0~4로 매긴 합을 25점으로 바꾼 값입니다' }, '공식 채점이 아닌 연습 기록입니다(25점으로 바꾼 값).'))));
@@ -490,7 +493,7 @@ function resultView(t) {
   if (r.good?.length) out.push(h('div', { class: 'sp-goodlist' }, ic('sparkle'), ' 잘한 점: ', r.good.join(' · ')));
   if (t.area === 'pe' && t.response) out.push(h('details', { class: 'sheet' }, h('summary', {}, `내가 쓴 글 (${t.response.words}낱말)`), h('div', { class: 'dl-text', lang: 'fr' }, t.response.text.split(/\n+/).map((x) => h('p', {}, x)))));
   out.push(h('div', { class: 'row', style: { marginTop: '16px' } },
-    t.mode === 'drill' ? h('button', { class: 'btn primary', tip: '같은 실수 묶음으로 새 문제 6개', onclick: async (e) => { busy(e.currentTarget, true); try { const n = await api.post('/api/delf/make', { mode: 'drill', group: t.group }); location.hash = '#/exam/' + n.id; } catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); } } }, ic('refresh'), '한 번 더 연습')
+    t.mode === 'drill' ? aiPair('primary', '같은 실수 묶음으로 새 문제 6개', '같은 실수로 새 문제 6개', (ai) => makeDrill(t.group, ai), [ic('refresh'), '한 번 더 연습'])
       : h('a', { class: 'btn primary', href: `#/exam/new/${t.area}${t.mode === 'exam' ? '/exam' : ''}`, tip: '같은 영역 · 같은 종류로 새 문제' }, '같은 종류 새 시험'),
     h('a', { class: 'btn', href: '#/delf', tip: '영역별 점수 · 강화할 것' }, '내 실력'), h('a', { class: 'btn ghost', href: '#/mistakes', tip: '이 시험에서 틀린 것도 들어 있습니다' }, '실수 노트'),
     h('span', { class: 'spacer' }), h('button', { class: 'btn ghost danger', tip: '이 시험 기록을 지웁니다(실수 노트는 남음)', onclick: async () => { if (!confirm('이 시험 기록을 지울까요? (실수 노트의 항목은 남습니다)')) return; await api.del('/api/delf/tests/' + t.id); location.hash = '#/exam'; } }, ic('trash'), '지우기')));
@@ -586,7 +589,7 @@ function groupCard(g, rows, repaint) {
   let act;
   if (g.cat === 'pron') act = h('a', { class: 'btn sm', href: '#/shadow', tip: '따라 말하기로 연습' }, ic('mic'), '따라 말하기');
   else if (g.cat === 'comp') act = h('a', { class: 'btn sm', href: `#/exam/new/${g.area}/${g.topic}`, tip: `${QT_KO[g.topic] || ''} 문제를 많이 넣은 짧은 시험` }, '짧은 시험');
-  else act = h('button', { class: 'btn sm primary', tip: 'AI가 이 실수만 겨눈 빈칸 문제 6개를 만듭니다. 다 맞히면 이 묶음을 「고친 것」으로 표시합니다', onclick: async (e) => { busy(e.currentTarget, true); try { const t = await api.post('/api/delf/make', { mode: 'drill', group: g.key }); location.hash = '#/exam/' + t.id; } catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); } } }, ic('sparkle'), '연습 문제 6개');
+  else act = aiPair('sm primary', 'AI가 이 실수만 겨눈 빈칸 문제 6개를 만듭니다. 다 맞히면 이 묶음을 「고친 것」으로 표시합니다', '이 실수만 겨눈 빈칸 문제 6개', (ai) => makeDrill(g.key, ai), [ic('sparkle'), '연습 문제 6개']);
   const last = g.drills[g.drills.length - 1];
   return h('div', { class: 'mx-group' },
     h('div', { class: 'row' }, h('span', { class: 'chip' }, MX_CAT[g.cat] || g.cat), h('b', { class: 'mx-gname', lang: g.cat === 'pron' ? 'fr' : null }, g.name), g.cat === 'comp' ? null : h('span', { class: 'muted small' }, g.areaKo), h('span', { class: 'spacer' }),

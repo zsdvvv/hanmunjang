@@ -2,10 +2,10 @@
 // 화면(app.js 등)은 내 PC 판 그대로이고, 화면이 부르는 /api · /out · /speak 를 여기서 파이썬으로 보낸다.
 // 공부 기록은 이 브라우저의 IndexedDB(/data)에만 저장한다. 서버로 보내는 것은 없다.
 (() => {
-  const BUILD = '261216-133221';            // build_demo.py 가 채움(새 판이면 app.zip 을 새로 받게)
+  const BUILD = '261216-183332';            // build_demo.py 가 채움(새 판이면 app.zip 을 새로 받게)
   const ROUTE = /^\/(api|out|speak)\//;
   const realFetch = window.fetch.bind(window);
-  let py = null; let handle = null; let resume = null; let syncChain = Promise.resolve(); let syncTimer = null;
+  let py = null; let handle = null; let resume = null; let findAudio = null; let syncChain = Promise.resolve(); let syncTimer = null;
   const miss = (window.__demoMiss = []);
 
   // ---------- 준비 화면 ----------
@@ -65,9 +65,9 @@
     py.runPython("import sys\nsys.path.insert(0, '/app')\nimport demo_boot");
     const boot = py.pyimport('demo_boot');
     window.__demoInfo = JSON.parse(boot.boot());
-    handle = boot.handle; resume = boot.resume;
+    handle = boot.handle; resume = boot.resume; findAudio = boot.find_audio;
     AI.init(boot, saveSoon, (id) => ASK.finish(id));      // 내 AI 연결(ai.js)
-    ASK.init(boot, saveSoon);                // 쓰는 법 고르기 · 직접 물어보고 붙여 넣기(ask.js)
+    ASK.init(boot, saveSoon);                // 무료 AI 질문 · 쓰는 법 고르기(paste.js)
     await syncFS(false);
     step(3);
     clearInterval(tick);
@@ -86,10 +86,24 @@
     if (ArrayBuffer.isView(b)) return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
     return new TextEncoder().encode(String(b));
   }
+  // 원어민 녹음: 위키낱말사전 · 위키미디어 공용에 이 브라우저가 묻고(찾는 낱말만 보냄), 답은 파이썬(engine/audio.py)이 읽는다
+  async function audioList(word, code) {
+    const got = {};
+    for (let k = 0; k < 4; k++) {
+      const r = JSON.parse(findAudio(word, code, JSON.stringify(got)));
+      if (!r.need) return r.items || [];
+      try { got[r.need] = await (await realFetch(r.need + '&origin=*')).json(); } catch { got[r.need] = null; }
+    }
+    return [];
+  }
   window.fetch = async (input, init = {}) => {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
     if (u.origin !== location.origin || !ROUTE.test(u.pathname)) return realFetch(input, init);
     await ready;
+    if (u.pathname === '/api/audio') {
+      const items = await audioList(u.searchParams.get('w') || '', new Headers(init.headers || {}).get('X-Lang') || 'fr').catch(() => []);
+      saveSoon(); return new Response(JSON.stringify(items), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     const method = (init.method || (typeof input !== 'string' && input.method) || 'GET').toUpperCase();
     const hd = {};
     new Headers(init.headers || {}).forEach((v, k) => { hd[k] = v; });
@@ -191,13 +205,17 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     firstLang();
+    // 빠른 찾기(quick.js · ask.js): 오른쪽 AI 의 이름과, 답을 기다리는 동안의 글
+    Quick.MINE = '내 AI';
+    Quick.nowText = (q) => (q.ai || q.asked === 'naman' || ASK.mode() === 'free' ? '무료 AI의 답을 붙여 넣으면 여기에 나옵니다' : 'AI가 답을 쓰는 중입니다');
+    Quick.watch = async () => {}; Quick.stopBtn = () => null;
     // 예문(체험판의 「프랑스 기사 보기」 자리)
     PAGES.articles = async () => {
       const page = h('div', { class: 'page' });
       page.append(h('h1', { class: 'pt' }, `${LP.ko} 예문`),
         h('p', { class: 'lead' }, '체험판에 넣어 둔 글입니다. 문장마다 번역 · 낱말 · 문법 풀이와 이해 문제가 미리 들어 있습니다. 글을 눌러 공부를 시작하세요.'));
       const list = h('div', { class: 'list' });
-      page.append(list, note(`내 글로도 할 수 있습니다. [문장 가져오기]에 ${LP.ko} 글을 붙여 넣고 [분석]을 누르면 ${ASK.mode() === 'mine' ? '연결한 내 AI가 문장마다 풀이합니다' : '내 AI로 저절로 풀거나, 질문을 만들어 직접 물어보게 해 드립니다'}. 기사를 날마다 골라 주는 기능은 내 PC 판에만 있습니다.`));
+      page.append(list, note(`내 글로도 할 수 있습니다. [문장 가져오기]에 ${LP.ko} 글을 붙여 넣고 [${FREE}]을 누르면 문장마다 풀이가 붙습니다. 기사를 날마다 골라 주는 기능은 내 PC 판에만 있습니다.`));
       $('#main').replaceChildren(page);
       const docs = (await api.get('/api/docs')).filter((d) => d.source?.type === 'sample');
       const order = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -206,30 +224,30 @@
     };
 
     after('import', () => {
-      const way = ASK.mode(); const free = way === 'free';
+      const way = ASK.mode();
       const lead = find('#main .lead', () => true);
-      lead?.after(note(way === 'mine' ? '체험판(내 AI 연결): 글을 만들면 문장마다 번역 · 낱말 · 문법이 저절로 채워집니다. 사진 글자 읽기도 됩니다. 주소로 가져오기는 내 PC 판에서 됩니다.'
-        : free && !ASK.chosen() ? '체험판: 글을 만들면 AI를 어떻게 쓸지 고르는 창이 나옵니다. 내 AI를 이으면 문장마다 번역 · 낱말 · 문법이 저절로 채워지고, 키가 없으면 질문을 복사해 직접 물어볼 수 있습니다.'
-        : free ? '체험판(직접 물어보고 붙여 넣기): 글을 만들면 AI에 물어볼 질문이 나옵니다. 답을 붙여 넣으면 문장마다 번역 · 낱말 · 문법이 채워집니다. 사진 글자 읽기는 「내 AI 연결」에서, 주소로 가져오기는 내 PC 판에서 됩니다.'
-        : '체험판(AI 없이 둘러보기): 붙여 넣은 글은 문장으로 나누고 동사 활용 · 기억 노트 · 따라 말하기를 쓸 수 있습니다. 번역 · 분석은 설정의 AI 칸에서 쓸 AI를 고르면 됩니다.'));
+      lead?.after(note(`글을 붙여 넣고 [${FREE}]을 누르면 문장마다 번역 · 낱말 · 문법 풀이가 붙습니다(가입 · 키 없이 무료). ` + (way === 'mine' ? '[글로 만들기]를 누르면 연결한 내 AI가 저절로 채웁니다. 사진 글자 읽기도 됩니다. ' : '사진 글자 읽기는 「내 AI 연결」에서 됩니다. ') + '주소로 가져오기는 내 PC 판에서 됩니다.'));
       const auto = find('#main select', (x) => (x.dataset.tip || '').startsWith('글을 만든 뒤'));
       if (auto) {          // 분석을 고르면 번역까지 한 번에 오므로, 묻는 횟수가 적은 쪽만 둔다
         auto.querySelector('option[value="translate"]')?.remove();
         auto.value = way === 'none' ? 'none' : 'analyze'; auto.hidden = way === 'none';
-        const o = auto.querySelector('option[value="analyze"]'); if (o) o.textContent = way === 'mine' ? '만든 뒤 바로 풀이(번역 · 분석)' : '만든 뒤 바로 물어보기(번역 · 분석)';
+        const o = auto.querySelector('option[value="analyze"]'); if (o) o.textContent = '만든 뒤 바로 풀이(번역 · 분석)';
       }
     });
 
     after('settings', () => {
-      const ai = find('#main h2', (x) => x.textContent === 'AI');
+      const ai = find('#main h2', (x) => x.textContent === 'Claude');
+      const fr = find('#main h2', (x) => x.textContent === FREE); if (fr) { fr.nextElementSibling?.remove(); fr.remove(); }      // PC 판의 「나만의 AI」 설정
+      if (ai) ai.textContent = 'AI';
       if (ai && ai.nextElementSibling) {
         const on = (v) => ASK.chosen() && ASK.mode() === v;
         const pick = (v, name, desc, tip) => h('label', { class: 'demo-pick' + (on(v) ? ' on' : ''), 'data-v': v, tip }, h('input', { type: 'radio', name: 'demoAi', checked: on(v), onchange: () => { ASK.set(v); PAGES.settings(); } }),
           h('div', {}, h('b', {}, name), h('div', { class: 'muted small' }, desc)));
         ai.nextElementSibling.replaceChildren(...[
-          pick('mine', '내 AI 연결', '내 계정의 AI를 이어 두면 누를 때마다 저절로 채웁니다. 내 글 풀이 · 채점 · 약점 연습 · 사진 글자 읽기 · 새 시험 문제까지 됩니다. OpenRouter 로그인(무료로 시작) 또는 Claude · OpenAI · Gemini의 API 키.', '내 AI로 저절로 풀이하고 채점합니다'),
+          h('p', { class: 'demo-ai-lead' }, h('b', {}, `[${FREE}]`), ' 단추는 설정과 상관없이 언제나 쓸 수 있습니다. 여기서는 그 오른쪽 단추(번역하기 · 분석하기 · 채점 받기 …)를 누르면 누가 할지 고릅니다.'),
+          pick('free', `${FREE}으로`, '왼쪽 단추와 똑같이 합니다. 앱이 만든 질문을 무료 AI나 쓰던 AI에 묻고, 받은 답을 붙여 넣습니다. 가입도 키도 필요 없습니다.', '오른쪽 단추를 눌러도 무료 AI에게 묻습니다'),
+          pick('mine', '내 AI 연결', '내 계정의 AI를 이어 두면 누를 때마다 저절로 채웁니다. 사진 글자 읽기까지 됩니다. OpenRouter 로그인(무료로 시작) 또는 Claude · OpenAI · Gemini의 API 키.', '내 AI로 저절로 풀이하고 채점합니다'),
           on('mine') ? AI.panel(() => { ASK.set('mine'); PAGES.settings(); }) : null,
-          pick('free', '직접 물어보고 붙여 넣기', '앱이 만든 질문을 ChatGPT · Claude · Gemini나 에이닷올 · 이음큐브 같은 무료 AI에 붙여 넣고, 받은 답을 다시 붙여 넣습니다. 내 글 풀이 · 낱말 뜻 · 쓰기 채점까지 됩니다. 키가 필요 없습니다.', '새 글 풀이와 채점을 쓰던 AI에게 직접 물어서 씁니다'),
           pick('none', 'AI 없이 둘러보기', '예문과 미리 만든 시험 문제만 씁니다. 물어보는 창이 뜨지 않습니다.', '물어보는 창 없이 미리 만든 내용만 씁니다'),
           h('div', { class: 'note' }, '예문의 풀이와 시험 문제는 실제 AI로 미리 만들어 넣은 것이라 어느 쪽을 골라도 바로 나옵니다.')].filter(Boolean));
       }

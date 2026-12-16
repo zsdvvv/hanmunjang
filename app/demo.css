@@ -120,3 +120,10 @@
 /* 두세 줄 설명은 줄 길이를 고르게(끝줄이 짧게 남지 않게) */
 .ask-way > span, .ask-lead, .ai-body p, .ask-foot, .demo-pick .small, .ai-on .small { text-wrap: balance; }
 .ai-panel > .ask-msg:empty { display: none; }
+
+/* v0.4 무료 AI 질문: 창의 제목과 무료 AI 단추를 같은 색으로 */
+.ask-card[aria-label="무료 AI 질문"] .ask-head b { color: var(--free-ink); }
+.ask-sites:not(.own) .ask-site { border-color: color-mix(in srgb, var(--free) 34%, var(--line)); background: color-mix(in srgb, var(--free) 8%, var(--paper)); }
+.ask-sites:not(.own) .ask-site:hover:not(:disabled) { border-color: var(--free); background: color-mix(in srgb, var(--free) 15%, var(--paper)); }
+.ask-way[data-w="free"] { border-color: color-mix(in srgb, var(--free) 45%, var(--line)); background: color-mix(in srgb, var(--free) 7%, var(--paper)); }
+.demo-ai-lead { margin: 0 0 12px; text-wrap: pretty; }

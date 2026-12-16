@@ -142,8 +142,8 @@ function micPanel(opt = {}) {
 }
 
 // 말한 것을 서버에 남기고(숫자 계산), 녹음이 있으면 올린다
-async function saveSpeech(body, res) {
-  const s = await api.post('/api/speak', Object.assign({ transcript: res.transcript, sec: res.sec || 0, pauses: res.pauses, longest: res.longest, talk: res.talk, typed: !!res.typed }, body));
+async function saveSpeech(body, res, ai = '') {
+  const s = await api.post('/api/speak', Object.assign({ transcript: res.transcript, sec: res.sec || 0, pauses: res.pauses, longest: res.longest, talk: res.talk, typed: !!res.typed }, body), ai);
   if (res.blob && res.blob.size > 0) {
     try {
       const r = await fetch(`/api/speak/${s.id}/audio`, { method: 'POST', headers: { 'X-Req': '1', 'X-Lang': LC, 'Content-Type': res.blob.type || 'audio/webm' }, body: res.blob });
@@ -325,16 +325,18 @@ PAGES.summary = async (docId) => {
     h('div', { class: 'sp-try' }, h('span', { class: 'muted small' }, '써 볼 표현'), exprChips((pins.length ? pins : sugg).map((e) => e.id), ex.items),
       h('a', { class: 'small', href: '#/expr', tip: '표현 은행에서 별표(써 볼 표현)를 고르면 여기에 나옵니다' }, '고르기'))));
   const lenSeg = h('div', { class: 'seg' }, [[60, '1분'], [90, '1분 30초'], [120, '2분']].map(([v, t]) => h('button', { class: v === len ? 'on' : '', tip: `${t} 안에 요약`, onclick: () => { localStorage.setItem('hm.summary.len', v); PAGES.summary(docId); } }, t)));
+  const fbAi = () => ((localStorage.getItem('hm.sum.ai') ?? (['mine', 'none'].includes(ASK.mode()) ? '' : 'free')) === 'free' ? 'free' : '');   // 다 말하면 바로 피드백을 받으므로 누구에게 받을지 미리 고른다(v0.9)
+  const fbSeg = h('div', { class: 'seg', id: 'sumAi', role: 'group', 'aria-label': '피드백 받을 AI' }, [['free', FREE, `피드백을 ${FREE}으로 받습니다. ${FREE_HOW}`], ['', Quick.MINE, `피드백을 ${Quick.MINE} 에게 받습니다`]].map(([v, t, tip]) => h('button', { class: fbAi() === v ? 'on' : '', 'data-v': v, tip, onclick: (e) => { localStorage.setItem('hm.sum.ai', v); for (const b of e.currentTarget.parentNode.children) b.classList.toggle('on', b === e.currentTarget); } }, t)));
   const out = h('div', {});
   const details = page.querySelector('.sp-text');
   const mic = micPanel({ label: '요약 시작', big: true, maxSec: len, countdown: true, tipStart: `누르면 ${len}초를 셉니다. 글을 보지 않고 핵심을 말해 보세요`,
     onStart: () => { if (details) details.open = false; },
     onDone: async (res) => {
       out.replaceChildren(h('div', { class: 'sheet' }, h('div', { class: 'muted' }, '기록을 남기는 중…')));
-      try { const s = await saveSpeech({ kind: 'summary', docId: doc.id, title: doc.title, level: speakLevel() }, res); showSummary(s, out, ex.items); }
+      try { const s = await saveSpeech({ kind: 'summary', docId: doc.id, title: doc.title, level: speakLevel() }, res, fbAi()); showSummary(s, out, ex.items); }
       catch (e) { out.replaceChildren(h('div', { class: 'sheet empty' }, e.message)); }
     } });
-  page.append(h('div', { class: 'sheet sp-sum-go' }, h('div', { class: 'row' }, h('b', {}, '요약 길이'), lenSeg, h('span', { class: 'spacer' }), h('span', { class: 'muted small' }, '도입(주제) → 핵심 2~3개 → 한 줄 정리')), mic.el), out);
+  page.append(h('div', { class: 'sheet sp-sum-go' }, h('div', { class: 'row' }, h('b', {}, '요약 길이'), lenSeg, h('b', { class: 'nw' }, '피드백'), fbSeg, h('span', { class: 'spacer' }), h('span', { class: 'muted small' }, '도입(주제) → 핵심 2~3개 → 한 줄 정리')), mic.el), out);
   main.replaceChildren(page);
 };
 function summaryList(items) {
@@ -356,9 +358,9 @@ async function showSummary(s, out, exItems) {
   const paint = (x) => {
     const job = x.job || {};
     if (x.fb) { fbBox.replaceChildren(feedbackView(x.fb)); return true; }
-    if (job.state === 'error') { fbBox.replaceChildren(h('div', { class: 'sheet' }, h('div', { class: 'muted' }, 'AI 피드백을 받지 못했습니다: ', job.error), h('button', { class: 'btn', tip: 'AI 피드백을 다시 받습니다', style: { marginTop: '8px' }, onclick: async () => { await api.post(`/api/speak/${x.id}/feedback`); poll(); } }, '다시 받기'))); return true; }
-    if (job.state === 'running') { fbBox.replaceChildren(h('div', { class: 'sheet sp-wait' }, h('span', { class: 'spin' }), (ASK.mode() === 'mine' ? 'AI가 요약을 보고 있습니다…' : 'AI의 답을 붙여 넣으면 여기에 나옵니다.'))); return false; }
-    fbBox.replaceChildren(h('div', { class: 'sheet' }, h('button', { class: 'btn primary', tip: 'AI가 빠진 핵심 · 구성 · 고칠 문장을 봅니다(15~40초)', onclick: async () => { await api.post(`/api/speak/${x.id}/feedback`); poll(); } }, 'AI 피드백 받기'))); return true;
+    if (job.state === 'error') { fbBox.replaceChildren(h('div', { class: 'sheet' }, h('div', { class: 'muted' }, 'AI 피드백을 받지 못했습니다: ', job.error), h('div', { style: { marginTop: '8px' } }, aiPair('', 'AI 피드백을 다시 받습니다', '피드백 다시 받기', async (ai) => { await api.post(`/api/speak/${x.id}/feedback`, {}, ai); poll(); }, '다시 받기')))); return true; }
+    if (job.state === 'running') { fbBox.replaceChildren(h('div', { class: 'sheet sp-wait' }, h('span', { class: 'spin' }), (ASK.mode() === 'mine' && localStorage.getItem('hm.sum.ai') !== 'free' ? 'AI가 요약을 보고 있습니다…' : 'AI의 답을 붙여 넣으면 여기에 나옵니다.'))); return false; }
+    fbBox.replaceChildren(h('div', { class: 'sheet' }, aiPair('primary', 'AI가 빠진 핵심 · 구성 · 고칠 문장을 봅니다(15~40초)', '빠진 핵심 · 구성 · 고칠 문장', async (ai) => { await api.post(`/api/speak/${x.id}/feedback`, {}, ai); poll(); }, 'AI 피드백 받기'))); return true;
   };
   const poll = async () => { for (let n = 0; n < 3600; n++) { let x; try { x = await api.get('/api/speak/' + s.id); } catch { return; } if (paint(x)) return; await sleep(2000); if (!document.body.contains(fbBox)) return; } };
   if (!paint(s)) poll();
@@ -378,7 +380,7 @@ function transcriptBox(s, onSaved) {
 }
 function feedbackView(fb) {
   const box = h('div', { class: 'sheet sp-fb' });
-  box.append(h('div', { class: 'row' }, h('h2', { style: { margin: 0 } }, 'AI 피드백'), fb.cefr ? h('span', { class: 'chip acc', tip: 'AI가 이 요약에서 본 수준(연습 기록이며 공식 평가가 아닙니다)' }, `보인 수준 ${levelName(fb.cefr)}`) : null),
+  box.append(h('div', { class: 'row' }, h('h2', { style: { margin: 0 } }, 'AI 피드백'), fb.cefr ? h('span', { class: 'chip acc', tip: 'AI가 이 요약에서 본 수준(연습 기록이며 공식 평가가 아닙니다)' }, `보인 수준 ${levelName(fb.cefr)}`) : null, fb.by ? h('span', { class: 'chip', tip: '무료 AI 가 보았습니다' }, `${fb.by}의 피드백`) : null),
     fb.overall ? h('p', { class: 'sp-overall' }, fb.overall) : null);
   if (fb.points?.length) box.append(h('h3', {}, '글의 핵심 — 내 요약에 들어간 것'), h('div', { class: 'sp-points' }, fb.points.map((p) => h('div', { class: 'sp-pt' + (p.said ? ' ok' : ''), tip: p.said ? '요약에 들어감' : '빠짐' }, h('span', { class: 'sp-ptk' }, p.said ? ic('check') : ic('minus')), h('span', { lang: 'fr' }, p.fr), h('small', {}, p.ko)))));
   if (fb.criteria?.length) box.append(h('h3', {}, '항목별'), h('div', { class: 'sp-crit' }, fb.criteria.map((c) => { const [cls, t] = step3(c.score); return h('div', { class: 'sp-cr ' + cls }, h('b', {}, CRIT_KO[c.key] || c.key), h('span', { class: 'st', tip: `0~4 가운데 ${c.score} — 연습 수준 기준` }, t), h('span', { class: 'cm' }, c.comment)); })));

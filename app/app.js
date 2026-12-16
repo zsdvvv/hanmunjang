@@ -45,6 +45,8 @@ const ICONS = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   translate: '<path d="M4 6h9M8.5 4v2M6 6c.6 3 2.4 5.3 5 6.5M11 6c-.8 3.6-3 6.3-6 7.5"/><path d="m13 20 3.5-8 3.5 8M14.2 17.5h4.6"/>',
   analyze: '<path d="M4 6h10M4 11h7M4 16h5"/><circle cx="16.5" cy="14.5" r="3.5"/><path d="m19 17 2.5 2.5"/>',
+  ask: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M10.2 9.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1"/><path d="M12 14.3h.01"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
   quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>',
   camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 8v-.5M7 8h.5" /><path d="M17 12v.5M17 12h-.5"/>',
@@ -101,11 +103,12 @@ const ic = (n, cls = 'i') => { const s = document.createElementNS('http://www.w3
 
 // ---------- 서버 ----------
 const api = {
-  async req(method, path, body) {
+  async req(method, path, body, ai) {
     const opt = { method, headers: { 'X-Req': '1' } };
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     let r;
     opt.headers['X-Lang'] = LC;   // 이 요청이 어느 언어 자료의 것인지(v0.7)
+    if (ai) opt.headers['X-Ai'] = ai;   // 「무료 AI 질문」으로 누른 일(v0.9)
     try { r = await fetch(path, method === 'GET' ? { headers: { 'X-Lang': LC } } : opt); }
     catch { throw new Error('프로그램 서버에 연결하지 못했습니다. 실행.bat 으로 다시 켜 주세요.'); }
     const j = await r.json().catch(() => ({}));
@@ -113,7 +116,7 @@ const api = {
     return j;
   },
   get: (p) => api.req('GET', p),
-  post: (p, b = {}) => api.req('POST', p, b),
+  post: (p, b = {}, ai = '') => api.req('POST', p, b, ai),
   del: (p) => api.req('DELETE', p),
 };
 
@@ -157,7 +160,7 @@ function applySettings() {
     cur = t;
     if (!t) { tip.classList.remove('on'); return; }
     // 마우스는 그대로인데 화면이 바뀌어 다른 것이 밑에 온 경우: 움직일 때까지 기다린다(방금 펼친 것을 가리지 않게)
-    pend = e.clientX === lx && e.clientY === ly;
+    pend = lx < 0 || e.clientX === lx && e.clientY === ly;       // 새로 연 화면에서 마우스를 아직 안 움직였을 때도(자리를 몰라 구석에 뜨던 것)
     tip.textContent = t.dataset.tip; tip.classList.toggle('on', !pend);
   });
   document.addEventListener('mousemove', (e) => {
@@ -186,6 +189,24 @@ function modal(content, { onClose } = {}) {
   return close;
 }
 function busy(btn, on) { if (btn) { btn.classList.toggle('busy', on); btn.disabled = on; } }
+
+// 「무료 AI 질문」(v0.9): AI 를 부르는 단추마다 왼쪽에 붙는 짝. 어느 쪽을 눌러도 run(ai, 단추) 가 같은 일을 하고, ai 가 'free' 면 서버가 그 일을 무료 AI 에게 맡긴다(X-Ai).
+const FREE = '무료 AI 질문';
+const FREE_HOW = '질문을 만들어 드리면 무료 AI에 묻고, 받은 답을 붙여 넣습니다. 가입도 키도 필요 없습니다';
+function freeBtn(size, what, onclick) {
+  return h('button', { class: 'btn free ' + size, 'aria-label': FREE + (what ? ' — ' + what : ''), tip: `${FREE}${what ? ' — ' + what : ''}. ${FREE_HOW}`, onclick }, ic('ask'), h('span', {}, FREE));
+}
+function aiPair(cls, tip, what, run, kids) {
+  const wrap = h('span', { class: 'ai-pair' });
+  const go = (ai) => async (e) => {
+    const b = e.currentTarget; if (wrap.dataset.on) return;
+    wrap.dataset.on = '1'; busy(b, true);
+    try { await run(ai, b); } catch (er) { toast(er.message, 'err', 5000); }
+    delete wrap.dataset.on; busy(b, false);
+  };
+  wrap.append(freeBtn((cls.match(/\b(?:sm|xl)\b/) || [''])[0], what, go('free')), h('button', { class: 'btn ' + cls, tip, onclick: go('') }, kids));
+  return wrap;
+}
 
 // ---------- 소리(기계 음성) ----------
 const TTS = {
@@ -333,12 +354,9 @@ async function openWord(token, aw, ctx = {}) {
         } }, ic('bookmark'), '기억 노트에 담기')));
   };
   if (aw) showInfo(aw, false);
-  else if (ctx.sentence && S.ai) {
-    info.append(h('div', { class: 'hd' }, '뜻'), h('button', { class: 'btn sm soft', tip: '이 문장 속에서의 뜻·성·수·예문을 AI가 알려 줍니다(몇 초)', onclick: async (e) => {
-      busy(e.currentTarget, true);
-      try { showInfo(await api.post('/api/word', { word, sentence: ctx.sentence, level: S.doc?.level }), true); }
-      catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); }
-    } }, ic('sparkle'), 'AI 풀이 보기'));
+  else if (ctx.sentence) {
+    info.append(h('div', { class: 'hd' }, '뜻'), aiPair('sm soft', '이 문장 속에서의 뜻·성·수·예문을 AI가 알려 줍니다(몇 초)', '이 문장 속에서의 뜻과 예문',
+      async (ai) => { const r = await api.post('/api/word', { word, sentence: ctx.sentence, level: S.doc?.level }, ai); info.replaceChildren(); showInfo(r, true); }, [ic('sparkle'), 'AI 풀이 보기']));
   }
 
   // 원어민 발음
@@ -352,7 +370,7 @@ async function openWord(token, aw, ctx = {}) {
     const first = multi ? bare : word;   // 두 낱말 표현은 기본형(se 뗀 꼴)으로 찾기
     try { list = await api.get('/api/audio?w=' + enc(first)); if (!list.length && bare !== first) list = await api.get('/api/audio?w=' + enc(bare)); } catch { /* 없음 */ }
     const box = h('div', { class: 'aud' });
-    if (!list.length) box.append(h('div', { class: 'muted small' }, '체험판에는 원어민 녹음이 없습니다. 위 [듣기](기계 음성)나 Forvo 를 쓰세요.'));
+    if (!list.length) box.append(h('div', { class: 'muted small' }, '자유 이용 녹음이 없습니다. 위 [듣기](기계 음성)나 Forvo 를 쓰세요.'));
     for (const a of list) box.append(h('button', { tip: '원어민 녹음 재생 · ' + a.file, onclick: () => playUrl(a.url) }, ic('play'), a.label));
     aud.replaceChildren(h('div', { class: 'hd' }, '원어민 발음 · 위키낱말사전'), box);
   })();
@@ -560,10 +578,10 @@ function renderDoc() {
   // 도구 띠
   const nTr = ss.filter((s) => s.ko).length, nAn = ss.filter((s) => s.an).length;
   const tb = h('div', { class: 'toolbar' });
-  const bTr = h('button', { class: 'btn' + (view === 'translate' ? ' primary' : ''), tip: nTr === ss.length ? '문장마다 한국어 번역 보기' : '문장마다 한국어(와 영어) 번역을 붙입니다. 처음 한 번만 AI가 번역하고 저장해 둡니다.', onclick: () => doAction('translate') }, ic('translate'), '번역하기');
-  const bAn = h('button', { class: 'btn' + (view === 'analyze' ? ' primary' : ''), tip: nAn === ss.length ? '문장마다 단어·문법 분석 보기' : `내 수준(${doc.level})에 맞는 단어·문법을 문장마다 분석합니다. 처음 한 번만 AI가 하고 저장해 둡니다.`, onclick: () => doAction('analyze') }, ic('analyze'), '분석하기');
+  const bTr = aiPair(view === 'translate' ? 'primary' : '', nTr === ss.length ? '문장마다 한국어 번역 보기' : '문장마다 한국어(와 영어) 번역을 붙입니다. 처음 한 번만 AI가 번역하고 저장해 둡니다.', '문장마다 한국어 번역', (ai) => doAction('translate', false, null, ai), [ic('translate'), '번역하기']);
+  const bAn = aiPair(view === 'analyze' ? 'primary' : '', nAn === ss.length ? '문장마다 단어·문법 분석 보기' : `내 수준(${doc.level})에 맞는 단어·문법을 문장마다 분석합니다. 처음 한 번만 AI가 하고 저장해 둡니다.`, '문장마다 번역 · 단어 · 문법 풀이', (ai) => doAction('analyze', false, null, ai), [ic('analyze'), '분석하기']);
   const bRd = h('button', { class: 'btn' + (view === 'read' ? ' primary' : ''), tip: '프랑스어만 보기(번역·분석 숨김)', onclick: () => { localStorage.setItem(VIEW_KEY, 'read'); renderDoc(); } }, '원문만');
-  const bQz = h('button', { class: 'btn', tip: `DELF ${doc.level} 식 독해 문제 5개(객관식·참거짓·서술)를 만들어 풉니다`, onclick: () => doAction('questions') }, ic('quiz'), '이해 문제');
+  const bQz = aiPair('', `DELF ${doc.level} 식 독해 문제 5개(객관식·참거짓·서술)를 만들어 풉니다`, '독해 문제 5개', (ai) => doAction('questions', false, null, ai), [ic('quiz'), '이해 문제']);
   const en = h('label', { class: 'switch', tip: '번역 아래에 영어도 함께 보기' }, h('input', { type: 'checkbox', checked: S.settings.showEn, onchange: (e) => { saveSettings({ showEn: e.target.checked }); renderDoc(); } }), h('i'), '영어');
   const hide = h('label', { class: 'switch', tip: '번역을 흐리게 가려 두고, 먼저 뜻을 떠올린 뒤 마우스를 올려 확인합니다(기억 훈련)' }, h('input', { type: 'checkbox', checked: S.settings.hideTrans, onchange: (e) => { saveSettings({ hideTrans: e.target.checked }); $('.sents')?.classList.toggle('hidetr', e.target.checked); } }), h('i'), '번역 가리기');
   const gc = h('label', { class: 'switch', tip: '분석한 낱말에 밑줄: 파랑 = 남성, 장밋빛 = 여성, 보라 = 동사' }, h('input', { type: 'checkbox', checked: S.settings.genderColors, onchange: (e) => { saveSettings({ genderColors: e.target.checked }); $('.sents')?.classList.toggle('gc', e.target.checked); } }), h('i'), '성별 색');
@@ -574,8 +592,8 @@ function renderDoc() {
       h('a', { class: 'sp-pickopt', href: `#/shadow/${doc.id}${S.focus >= 0 && doc.sentences[S.focus] ? '/' + doc.sentences[S.focus].i : ''}`, onclick: () => close() }, ic('mic'), h('div', {}, h('b', {}, '따라 말하기'), h('div', { class: 'muted small' }, '문장을 듣고 그대로 말합니다. 다르게 들린 낱말을 표시합니다.'))),
       h('a', { class: 'sp-pickopt', href: `#/summary/${doc.id}`, onclick: () => close() }, ic('wave'), h('div', {}, h('b', {}, '1분 요약'), h('div', { class: 'muted small' }, '이 글을 1분 동안 말로 요약하고 AI 피드백을 받습니다.')))));
   } }, ic('mic'), '말하기');
-  tb.append(bTr, bAn, bRd, bQz, bSp, h('span', { class: 'spacer' }), en, hide, gc, playAll,
-    h('button', { class: 'icon-btn', tip: '단축키 보기', onclick: showKeys }, ic('keyboard')));
+  tb.append(h('div', { class: 'tb-ai' }, bTr, bAn, bQz), h('div', { class: 'tb-view' }, bRd, bSp, en, hide, gc, h('span', { class: 'spacer' }), playAll,
+    h('button', { class: 'icon-btn', tip: '단축키 보기', onclick: showKeys }, ic('keyboard'))));
   page.append(tb);
   const jl = h('div', { class: 'jobline', id: 'jobline' });
   page.append(jl);
@@ -588,8 +606,8 @@ function renderDoc() {
   if (ss.length && done === ss.length) page.append(finishCard(doc));
   if (doc.questions && (view !== 'read')) page.append(quizBox(doc));
   page.append(h('div', { class: 'row no-print', style: { marginTop: '16px' } },
-    h('button', { class: 'btn sm ghost', tip: '번역을 처음부터 다시 받습니다', onclick: () => doAction('translate', true) }, '번역 다시'),
-    h('button', { class: 'btn sm ghost', tip: '분석을 처음부터 다시 합니다(체크한 것은 같은 낱말·문법이면 남음)', onclick: () => doAction('analyze', true) }, '분석 다시'),
+    aiPair('sm', '번역을 처음부터 다시 받습니다', '번역을 처음부터 다시', (ai) => doAction('translate', true, null, ai), '번역 다시'),
+    aiPair('sm', '분석을 처음부터 다시 합니다(체크한 것은 같은 낱말·문법이면 남음)', '풀이를 처음부터 다시', (ai) => doAction('analyze', true, null, ai), '분석 다시'),
     h('button', { class: 'btn sm ghost', tip: '인쇄하거나 PDF 로 저장', onclick: () => print() }, ic('print'), '인쇄'),
     h('span', { class: 'spacer' }),
     h('button', { class: 'btn sm ghost danger', tip: '이 글을 지웁니다(data/backup 에 사본이 남음)', onclick: async () => { if (!confirm('이 글을 지울까요? 기억한 문장은 그대로 남습니다.')) return; await api.del('/api/docs/' + doc.id); location.hash = '#/library'; } }, ic('trash'), '글 지우기')));
@@ -599,8 +617,9 @@ function renderDoc() {
 
 // ＋ 단추(v0.7): 「원문만」·「번역하기」로 보다가 이 문장만 분석을 펼친다. 보기 방식은 그대로 둔다.
 const PEEK = {
-  on: new Set(), want: new Set(),
+  on: new Set(), want: new Set(), ai: '',
   reset() { this.on.clear(); this.want.clear(); },
+  fill(s, k, ai) { if (!this.on.has(s.i)) this.on.add(s.i); this.draw(s, k); if (!s.an) this.ask(s.i, ai); },   // 이 문장의 풀이를 펼치고 받는다
   toggle(s, k) {
     const open = !this.on.has(s.i);
     if (open) this.on.add(s.i); else this.on.delete(s.i);
@@ -613,14 +632,14 @@ const PEEK = {
     for (const c of ['focus', 'open']) if (el.classList.contains(c)) n.classList.add(c);
     el.replaceWith(n);
   },
-  async ask(i) {
-    const doc = S.doc;
-    if (!S.ai) { toast('이 PC에서 Claude Code 를 찾지 못해 분석할 수 없습니다.', 'err'); return; }
+  async ask(i, ai = '') {
+    const doc = S.doc; this.ai = ai;
+    if (!S.ai && !ai) { toast('이 PC에서 Claude Code 를 찾지 못해 분석할 수 없습니다.', 'err'); return; }
     if (isRunning('analyze')) { this.want.add(i); return; }   // 앞의 분석이 끝나면 이어서(poll)
     try {
-      doc.jobs = doc.jobs || {}; doc.jobs.analyze = { state: 'running', done: 0, total: 1 };
+      doc.jobs = doc.jobs || {}; doc.jobs.analyze = { state: 'running', done: 0, total: 1, ai };
       this.redraw(i);
-      const r = await api.post(`/api/docs/${doc.id}/analyze`, { indexes: [i] });
+      const r = await api.post(`/api/docs/${doc.id}/analyze`, { indexes: [i] }, ai);
       if (!r.started) this.want.add(i);
     } catch (e) { doc.jobs.analyze = { state: 'error', error: e.message }; toast(e.message, 'err'); this.redraw(i); }
     updateJobs();
@@ -629,8 +648,8 @@ const PEEK = {
   next() {   // 기다리던 문장들을 한 번에
     const ids = [...this.want].filter((i) => { const s = S.doc.sentences.find((x) => x.i === i); return s && !s.an && this.on.has(i); });
     this.want.clear(); if (!ids.length) return false;
-    S.doc.jobs.analyze = { state: 'running', done: 0, total: ids.length };
-    api.post(`/api/docs/${S.doc.id}/analyze`, { indexes: ids }).catch((e) => toast(e.message, 'err'));
+    S.doc.jobs.analyze = { state: 'running', done: 0, total: ids.length, ai: this.ai };
+    api.post(`/api/docs/${S.doc.id}/analyze`, { indexes: ids }, this.ai).catch((e) => toast(e.message, 'err'));
     return true;
   },
 };
@@ -665,18 +684,18 @@ function sentRow(s, k, view) {
   const inner = h('div', { class: 'more-in' });   // 체크하면 접히는 부분(번역 · 분석)
   if (view !== 'read' || peek) {
     if (s.ko) {
-      inner.append(h('div', { class: 'tr ko', onclick: (e) => e.currentTarget.classList.toggle('show') }, h('span', { class: 'lab' }, 'KO'), s.ko));
+      inner.append(h('div', { class: 'tr ko', onclick: (e) => e.currentTarget.classList.toggle('show') }, h('span', { class: 'lab', tip: s.koBy ? `${s.koBy}의 번역(무료 AI 질문)` : null }, 'KO'), s.ko));
       if (S.settings.showEn && s.en) inner.append(h('div', { class: 'tr en', onclick: (e) => e.currentTarget.classList.toggle('show') }, h('span', { class: 'lab' }, 'EN'), s.en));
     } else if (!peek && (isRunning('translate') || isRunning('analyze'))) inner.append(h('div', { class: 'tr pending' }, '번역하는 중…'));
   }
   if (peek) {
     if (s.an) inner.append(analysisBox(s));
     else if (isRunning('analyze') || PEEK.want.has(s.i)) inner.append(h('div', { class: 'tr pending' }, h('span', { class: 'spin' }), ' 이 문장을 분석하는 중… 다른 문장을 먼저 읽어도 됩니다.'));
-    else inner.append(h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { class: 'btn sm soft', tip: '이 문장만 다시 분석해 봅니다', onclick: () => PEEK.ask(s.i) }, ic('analyze'), '이 문장 분석')));
+    else inner.append(h('div', { class: 'row', style: { marginTop: '6px' } }, aiPair('sm soft', '이 문장만 다시 분석해 봅니다', '이 문장의 번역 · 단어 · 문법 풀이', (ai) => PEEK.ask(s.i, ai), [ic('analyze'), '이 문장 분석'])));
   } else if (view === 'analyze') {
     if (s.an) inner.append(analysisBox(s));
     else if (isRunning('analyze')) inner.append(h('div', { class: 'tr pending' }, '분석하는 중…'));
-    else inner.append(h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { class: 'btn sm soft', tip: '이 문장만 분석', onclick: () => doAction('analyze', false, [s.i]) }, ic('analyze'), '이 문장 분석')));
+    else inner.append(h('div', { class: 'row', style: { marginTop: '6px' } }, aiPair('sm soft', '이 문장만 분석', '이 문장의 번역 · 단어 · 문법 풀이', (ai) => doAction('analyze', false, [s.i], ai), [ic('analyze'), '이 문장 분석'])));
   }
   body.append(h('div', { class: 'more' }, inner));
   const saved = S.notebookFr.has(s.fr);
@@ -684,6 +703,7 @@ function sentRow(s, k, view) {
     h('button', { class: 'icon-btn', tip: '이 문장 듣기 (Shift 누르고 누르면 천천히)', onclick: (e) => { setFocus(k, false); TTS.speak(s.fr, { rate: e.shiftKey ? 0.6 : undefined }); } }, ic('volume')),
     h('button', { class: 'icon-btn' + (saved ? ' saved' : ''), tip: saved ? '기억한 문장(기억 노트에 있음)' : '기억하기 — 기억 노트의 「문장」에 모아 복습 10칸으로 외웁니다 (S 키)', onclick: (e) => remember(s, e.currentTarget) }, ic(saved ? 'bookmarkFill' : 'bookmark')),
     h('button', { class: 'icon-btn fold-btn', tip: '접힌 문장 펼치기 · 다시 접기 (O 키)', onclick: () => { row.classList.toggle('open'); setFocus(k, false); } }, ic('chev')),
+    h('button', { class: 'icon-btn ask-btn', 'aria-label': FREE, tip: `${FREE} — 이 문장의 풀이나 궁금한 것을 묻습니다 (Q 키). ${FREE_HOW}`, onclick: () => { setFocus(k, false); Quick.askOn(s.fr, s.ko, s.an ? null : () => PEEK.fill(s, k, 'free')); } }, ic('ask')),
     view !== 'analyze' ? plusBtn(s, k, peek) : null,
     doc.view === 'clean' ? h('button', { class: 'icon-btn hide-btn', tip: '문장이 아닌 줄이면 숨기기 — [숨긴 줄 보기]나 「원문 그대로」에서 다시 볼 수 있습니다', onclick: () => keepSent(s, false) }, ic('eyeOff')) : null);
   line.append(acts);
@@ -792,6 +812,7 @@ function analysisBox(s) {
   }
   if (an.tip) wrap.append(h('div', { class: 'tip-line' }, h('b', {}, '발음 '), an.tip));
   if (!an.words?.length && !an.grammar?.length) wrap.append(h('div', { class: 'tip-line' }, '이 문장에는 이 수준에서 따로 볼 낱말·문법이 없습니다.'));
+  if (an.by) wrap.append(h('div', { class: 'tip-line' }, `${an.by}의 풀이입니다(무료 AI 질문). 문법 설명이 틀릴 때가 있습니다.`));
   return wrap;
 }
 
@@ -809,17 +830,18 @@ async function remember(s, btn) {
 
 function isRunning(kind) { return S.doc?.jobs?.[kind]?.state === 'running'; }
 
-async function doAction(kind, redo = false, indexes = null) {
+async function doAction(kind, redo = false, indexes = null, ai = '') {
   const doc = S.doc;
   if (kind === 'translate' || kind === 'analyze') { localStorage.setItem(VIEW_KEY, kind); }
   const need = kind === 'questions' ? (!doc.questions || redo)
     : redo || indexes || doc.sentences.some((s) => kind === 'translate' ? !s.ko : !s.an);
+  if (!need && ai && kind !== 'questions') toast(`이 글에는 ${kind === 'translate' ? '번역' : '분석'}이 이미 있습니다. 무료 AI의 답으로 바꾸려면 글 아래 [${kind === 'translate' ? '번역' : '분석'} 다시]의 왼쪽 단추를 누르세요.`, '', 6000);
   if (need) {
-    if (!S.ai) { toast('이 PC에서 Claude Code 를 찾지 못해 AI 기능을 쓸 수 없습니다.', 'err'); renderDoc(); return; }
+    if (!S.ai && !ai) { toast('이 PC에서 Claude Code 를 찾지 못해 AI 기능을 쓸 수 없습니다.', 'err'); renderDoc(); return; }
     try {
       const body = { redo }; if (indexes) body.indexes = indexes;
-      await api.post(`/api/docs/${doc.id}/${kind}`, body);
-      doc.jobs = doc.jobs || {}; doc.jobs[kind] = { state: 'running', done: 0, total: 0 };
+      await api.post(`/api/docs/${doc.id}/${kind}`, body, ai);
+      doc.jobs = doc.jobs || {}; doc.jobs[kind] = { state: 'running', done: 0, total: 0, ai };
     } catch (e) { toast(e.message, 'err'); }
   }
   renderDoc();
@@ -836,7 +858,7 @@ function updateJobs() {
     const [k, j] = running[0];
     const sec = j.started ? Math.round((Date.now() - new Date(j.started).getTime()) / 1000) : 0;
     jl.replaceChildren(h('span', { class: 'bar' }, h('i', { style: { width: (j.total ? Math.max(8, (j.done / j.total) * 100) : 30) + '%' } })),
-      `${JOB_KO[k]} 중 ${j.total ? `${j.done}/${j.total}문장` : ''} · ${sec}초 — 끝난 문장부터 바로 보입니다. 다른 화면에 다녀와도 계속됩니다.`);
+      `${j.ai || ASK.mode() === 'free' ? '무료 AI의 답을 기다리는 중 · ' : ''}${JOB_KO[k]} 중 ${j.total ? `${j.done}/${j.total}문장` : ''} · ${sec}초 — 끝난 문장부터 바로 보입니다. 다른 화면에 다녀와도 계속됩니다.`);
     clearTimeout(pollTimer);
     pollTimer = setTimeout(poll, 1500);
   } else if (errs.length) {
@@ -870,7 +892,8 @@ async function poll() {
 function quizBox(doc) {
   const qz = doc.questions; const box = h('div', { class: 'sheet quiz', style: { marginTop: '18px' } });
   box.append(h('div', { class: 'row' }, h('h2', { style: { margin: 0 } }, LX(`이해 문제 · DELF ${qz.level}`)), h('span', { class: 'spacer' }),
-    h('button', { class: 'btn sm', tip: '새 문제로 다시 만들기', onclick: () => doAction('questions', true) }, '새 문제')));
+    qz.by ? h('span', { class: 'chip', tip: '무료 AI 가 만든 문제입니다. 정답이 틀릴 때가 있습니다' }, `${qz.by}가 만든 문제`) : null,
+    aiPair('sm', '새 문제로 다시 만들기', '새 독해 문제 5개', (ai) => doAction('questions', true, null, ai), '새 문제')));
   const ans = Object.assign({}, qz.answers || {});
   const items = qz.items || [];
   const graded = { on: qz.score != null };
@@ -944,7 +967,7 @@ function readAll() {
 }
 function showKeys() {
   modal(h('div', {}, h('h2', { style: { marginTop: 0 } }, '단축키 (글 읽기 화면)'),
-    h('table', { class: 't' }, [['↓ / J', '다음 문장'], ['↑ / K', '앞 문장'], ['Space', '고른 문장 듣기'], ['Shift + Space', '천천히 듣기'], ['X', '완료 체크(한 줄로 접힘) 하고 다음 문장으로'], ['O', '접힌 문장 펼치기 · 다시 접기'], ['A', '이 문장의 분석 펼치기 · 접기(＋ 단추)'], ['S', '문장 기억하기'], ['H', '번역 가리기 켜고 끄기'], ['E', '영어 함께 보기'], ['1 · 2 · 3', '원문만 · 번역 · 분석'], ['Ctrl + K', '아래의 빠른 찾기 열기(어느 화면에서든)'], ['Esc', '빠른 찾기 · 낱말 서랍 닫기']]
+    h('table', { class: 't' }, [['↓ / J', '다음 문장'], ['↑ / K', '앞 문장'], ['Space', '고른 문장 듣기'], ['Shift + Space', '천천히 듣기'], ['X', '완료 체크(한 줄로 접힘) 하고 다음 문장으로'], ['O', '접힌 문장 펼치기 · 다시 접기'], ['A', '이 문장의 분석 펼치기 · 접기(＋ 단추)'], ['S', '문장 기억하기'], ['Q', '이 문장을 무료 AI 질문으로 묻기'], ['H', '번역 가리기 켜고 끄기'], ['E', '영어 함께 보기'], ['1 · 2 · 3', '원문만 · 번역 · 분석'], ['Ctrl + K', '아래의 빠른 찾기 열기(어느 화면에서든)'], ['Esc', '빠른 찾기 · 낱말 서랍 닫기']]
       .map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, v))))));
 }
 document.addEventListener('keydown', (e) => {
@@ -957,6 +980,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === ' ' && k >= 0) { e.preventDefault(); TTS.speak(ss[k].fr, { rate: e.shiftKey ? 0.6 : undefined }); }
   else if (e.key === 'x' && k >= 0) { const cb = rows[k].querySelector('.box input'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); if (cb.checked && k + 1 < rows.length) setFocus(k + 1); }
   else if (e.key === 's' && k >= 0) { rows[k].querySelector('.acts .icon-btn:nth-child(2)').click(); }
+  else if (e.key === 'q' && k >= 0) { e.preventDefault(); rows[k].querySelector('.ask-btn')?.click(); }
   else if (e.key === 'o' && k >= 0 && rows[k].classList.contains('done')) { rows[k].classList.toggle('open'); }
   else if (e.key === 'a' && k >= 0) { rows[k].querySelector('.plus-btn')?.click(); }
   else if (e.key === 'h') { saveSettings({ hideTrans: !S.settings.hideTrans }); $('.sents')?.classList.toggle('hidetr', S.settings.hideTrans); }
@@ -1134,7 +1158,7 @@ async function boot() {
   try {
     const st = await api.get('/api/state');
     langBar(st.langs);
-    S.settings = st.settings; S.catalog = st.catalog; S.version = st.version; S.ai = st.ai; S.dataDir = st.data; S.streak = st.streak;
+    S.settings = st.settings; S.catalog = st.catalog; S.version = st.version; S.ai = st.ai; S.claude = st.claude; S.dataDir = st.data; S.streak = st.streak;
   } catch (e) { $('#main').replaceChildren(h('div', { class: 'page empty' }, e.message)); return; }
   // v0.2 까지 브라우저에만 두던 「어둡게」를 설정(분위기)으로 옮긴다(한 번)
   try {

@@ -114,11 +114,10 @@ PAGES.articles = async () => {
     $$('button', chips).forEach((b) => b.classList.toggle('on', b.dataset.k === k));
     const s = SAMPLES[k];
     exBody.replaceChildren(h('b', { lang: 'fr' }, s.title), h('p', { lang: 'fr', style: { fontFamily: 'var(--fr)', fontSize: '16px', color: 'var(--ink2)', margin: '6px 0 12px' } }, s.text),
-      h('button', { class: 'btn soft', tip: '이 예시 글을 내 글로 만들고 바로 번역합니다', onclick: async (e) => {
-        busy(e.currentTarget, true);
-        try { const r = await api.post('/api/docs', { title: s.title, text: s.text, level: k, source: { type: 'sample' }, auto: S.ai ? 'translate' : 'none' }); location.hash = '#/doc/' + r.id; }
-        catch (er) { toast(er.message, 'err'); busy(e.currentTarget, false); }
-      } }, '이 글로 시작'));
+      aiPair('soft', '이 예시 글을 내 글로 만들고 바로 번역합니다', '내 글로 만들고 번역 · 단어 · 문법 풀이', async (ai) => {
+        const r = await api.post('/api/docs', { title: s.title, text: s.text, level: k, source: { type: 'sample' }, auto: ai ? 'analyze' : S.ai ? 'translate' : 'none' }, ai);
+        if (ai) localStorage.setItem('hm.view', 'analyze'); location.hash = '#/doc/' + r.id;
+      }, '이 글로 시작'));
   };
   Object.keys(SAMPLES).forEach((k) => chips.append(h('button', { 'data-k': k, tip: `${levelName(k)} 수준의 예시 글 보기`, onclick: () => showEx(k) }, levelName(k))));
   ex.append(h('div', { class: 'muted small', style: { marginBottom: '8px' } }, '연습용 예시 글 — 이 프로그램이 지은 짧은 글입니다(실제 기사 아님).'), chips, exBody);
@@ -133,13 +132,11 @@ function recItem(it, k, lv, reload) {
     h('span', { class: 'chip lv' + (it.level === lv ? ' same' : ''), tip: lvTip }, levelName(it.level)),
     it.sentences ? h('span', {}, `${it.sentences}문장 · 약 ${it.minutes}분`) : null,
     it.levelBy === 'mine' ? h('span', {}, '내가 담은 글') : null);
-  const start = async (e) => {
-    busy(e.currentTarget, true);
-    try {
-      const r = await api.post('/api/feeds/open', { url: it.url, title: it.title, level: it.level, site: it.site });
-      const auto = S.settings.autoAfterImport || 'translate'; if (auto !== 'none') localStorage.setItem('hm.view', auto);
-      location.hash = '#/doc/' + r.id;
-    } catch (er) { toast(er.message, 'err', 5000); busy(e.currentTarget, false); }
+  const start = async (ai) => {
+    let auto = S.settings.autoAfterImport || 'translate'; if (ai && auto === 'none') auto = 'analyze';
+    const r = await api.post('/api/feeds/open', { url: it.url, title: it.title, level: it.level, site: it.site, auto }, ai);
+    if (auto !== 'none') localStorage.setItem('hm.view', auto);
+    location.hash = '#/doc/' + r.id;
   };
   const acts = h('div', { class: 'row rec-acts' });
   if (it.doc) {
@@ -147,7 +144,8 @@ function recItem(it, k, lv, reload) {
     const at = it.doc.at ?? it.doc.pos ?? it.doc.next ?? 0;
     acts.append(h('a', { class: 'btn sm primary', href: `#/doc/${it.doc.id}/${at}`, tip: '공부하던 곳으로 갑니다' }, ic('arrow'), `이어서 · ${it.doc.atNo || at + 1}번 문장`), h('span', { class: 'small muted' }, `공부 중 ${pct}%`));
   } else if (it.direct) {
-    acts.append(h('button', { class: 'btn sm primary', tip: `본문을 가져와 문장으로 나누고 ${(S.settings.autoAfterImport || 'translate') === 'analyze' ? '분석' : '번역'}을 시작합니다(설정의 「가져온 뒤」를 따름)`, onclick: start }, ic('import'), '공부 시작'));
+    const job = (S.settings.autoAfterImport || 'translate') === 'translate' ? '번역' : '분석';
+    acts.append(aiPair('sm primary', `본문을 가져와 문장으로 나누고 ${job}을 시작합니다(설정의 「가져온 뒤」를 따름)`, `본문을 가져와 ${job}까지`, start, [ic('import'), '공부 시작']));
   } else {
     acts.append(h('a', { class: 'btn sm primary', href: it.url, target: '_blank', rel: 'noopener', tip: '내 브라우저로 엽니다. 열린 쪽에서 즐겨찾기 [한 문장씩으로 가져오기]를 누르세요' }, ic('external'), `${/rfi\.fr$/.test(it.site) ? 'RFI' : it.site.replace(/^www\./, '')} 에서 열기`),
       h('span', { class: 'small muted' }, '→ 열린 쪽에서 즐겨찾기 단추'));
@@ -216,7 +214,7 @@ PAGES.import = async () => {
   const page = h('div', { class: 'page' });
   page.append(h('h1', { class: 'pt' }, '문장 가져오기'), h('p', { class: 'lead' }, '글을 붙여 넣거나, 사진·화면 캡처·파일·주소로 가져오면 문장마다 나눠 번역·분석할 수 있습니다. 그림을 Ctrl+V 로 붙여 넣어도 됩니다.'));
   const ta = h('textarea', { class: 'in', rows: 10, lang: 'fr', placeholder: '여기에 프랑스어 글을 붙여 넣으세요 (Ctrl+V). 그림을 붙여 넣으면 글자를 읽어 여기에 채웁니다.' });
-  const titleIn = h('input', { class: 'in grow', placeholder: '제목 (비우면 첫 문장)', tip: '글 목록에 보일 제목입니다. 비워 두면 첫 문장을 제목으로 씁니다' });
+  const titleIn = h('input', { class: 'in imp-title', placeholder: '제목 (비우면 첫 문장)', tip: '글 목록에 보일 제목입니다. 비워 두면 첫 문장을 제목으로 씁니다' });
   const lvSel = h('select', { class: 'in', tip: '이 글을 분석할 때 기준으로 삼는 수준' }, Object.keys(LEVELS).map((k) => h('option', { value: k, selected: k === lv }, levelName(k))));
   const autoSel = h('select', { class: 'in', tip: '글을 만든 뒤 바로 할 일', onchange: (e) => saveSettings({ autoAfterImport: e.target.value }) },
     [['translate', '만든 뒤 바로 번역'], ['analyze', '만든 뒤 바로 분석'], ['none', '만들기만']].map(([v, t]) => h('option', { value: v, selected: v === (S.settings.autoAfterImport || 'translate') }, t)));
@@ -248,15 +246,13 @@ PAGES.import = async () => {
   } }, ic('link'), '가져오기');
   urlIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') urlBtn.click(); });
 
-  const make = h('button', { class: 'btn primary', tip: '문장마다 나눠 새 글로 만듭니다', onclick: async () => {
+  const make = aiPair('primary', '문장마다 나눠 새 글로 만듭니다', '글로 만들고 풀이까지', async (ai) => {
     const text = ta.value.trim(); if (!text) { toast('글이 비어 있습니다.', 'err'); return; }
-    busy(make, true);
-    try {
-      const r = await api.post('/api/docs', { title: titleIn.value.trim(), text, level: lvSel.value, source: srcInfo, auto: S.ai ? autoSel.value : 'none', view: viewSel.value });
-      if (autoSel.value === 'analyze') localStorage.setItem('hm.view', 'analyze'); else if (autoSel.value === 'translate') localStorage.setItem('hm.view', 'translate');
-      location.hash = '#/doc/' + r.id;
-    } catch (e) { toast(e.message, 'err'); busy(make, false); }
-  } }, ic('plus'), '글로 만들기');
+    const auto = ai && autoSel.value === 'none' ? 'analyze' : S.ai || ai ? autoSel.value : 'none';
+    const r = await api.post('/api/docs', { title: titleIn.value.trim(), text, level: lvSel.value, source: srcInfo, auto, view: viewSel.value }, ai);
+    if (auto !== 'none') localStorage.setItem('hm.view', auto);
+    location.hash = '#/doc/' + r.id;
+  }, [ic('plus'), '글로 만들기']);
 
   const drop = h('div', { class: 'drop' }, src, h('div', { class: 'row', style: { marginBottom: '12px' } }, urlIn, urlBtn), msg, ta, shotBox,
     h('div', { class: 'row', style: { marginTop: '12px' } }, titleIn, lvSel, viewSel, autoSel, make));
@@ -664,10 +660,11 @@ PAGES.settings = async () => {
 
   const modelSel = h('select', { class: 'in', tip: '번역·분석에 쓸 Claude 모델', onchange: (e) => saveSettings({ model: e.target.value }) },
     [['sonnet', 'Sonnet — 권장(정확·빠름의 균형)'], ['haiku', 'Haiku — 가장 빠름'], ['opus', 'Opus — 가장 꼼꼼(느림)']].map(([v, t]) => h('option', { value: v, selected: v === s.model }, t)));
-  page.append(h('h2', {}, 'AI'), h('div', { class: 'sheet' },
-    h('div', {}, S.ai ? h('span', { class: 'chip ok' }, '연결됨') : h('span', { class: 'chip', style: { color: 'var(--bad)' } }, '못 찾음'), ' 이 PC 의 Claude Code 로그인으로 번역·분석·글자 읽기를 합니다(API 키 없음). 지금 쓰는 Claude 계정의 사용 한도에서 씁니다.'),
+  page.append(h('h2', {}, 'Claude'), h('div', { class: 'sheet' },
+    h('div', {}, S.claude ? h('span', { class: 'chip ok' }, '연결됨') : h('span', { class: 'chip', style: { color: 'var(--bad)' } }, '못 찾음'), ' 이 PC 의 Claude Code 로그인으로 번역·분석·글자 읽기를 합니다(API 키 없음). 지금 쓰는 Claude 계정의 사용 한도에서 씁니다.'),
     h('div', { class: 'row', style: { marginTop: '10px' } }, h('span', {}, '모델'), modelSel),
     h('div', { class: 'note' }, '한 번 번역·분석한 결과는 글에 저장되어, 다시 열 때는 AI 를 부르지 않습니다.')));
+  page.append(...namanSettings());                         // 무료 AI 질문 · 맡기기(ask.js)
 
   const rfiBox = h('div', { class: 'sheet' }, h('div', { class: 'muted small', style: { marginBottom: '8px' } }, LX('[프랑스 기사 보기]에서 수준별로 여는 RFI 주소입니다. RFI 에서 수준으로 거른 화면의 주소를 붙여 두세요.')));
   for (const k of Object.keys(LEVELS)) {

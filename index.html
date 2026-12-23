@@ -334,6 +334,7 @@ footer .grow { flex: 1 1 420px; }
       <li><b>공식 시험과 관계없습니다 (DELF · DELE · IELTS · HSK)</b><span>개인이 만든 공부 도구입니다. 점수와 측정한 수준은 연습 기록이며 공식 채점이 아닙니다.</span></li>
       <li><b>내용은 AI로 만들었습니다</b><span>예문 · 번역 · 해설 · 시험 문제는 AI(Claude)로 만들었습니다. 틀린 곳이 있을 수 있습니다.</span></li>
       <li><b>「무료 AI 질문」으로 보낸 글</b><span>우리 서버를 거쳐 외부 AI로 가서 답이 되어 돌아오고, 저장하지 않습니다. 하루 횟수를 세려고 접속 주소를 알아볼 수 없는 글자로 바꿔 그날만 둡니다. AI가 만든 답이라 틀릴 수 있고, 이름 · 전화번호 같은 개인정보는 적지 마세요.</span></li>
+      <li><b>이용 통계</b><span>서비스를 고치려고 숫자만 셉니다. 어느 화면 · 단추를 몇 번 썼는지, 고른 언어와 수준, 무료 AI 질문의 종류와 횟수, 기기 종류와 브라우저, 접속한 나라, 어느 사이트에서 왔는지입니다. 글 내용과 접속 주소는 남기지 않습니다. 처음 오신 분인지 알려고 이 브라우저에 무작위 번호 하나를 두며, 설정에서 끌 수 있습니다.</span></li>
       <li><b>「내 AI 연결」은 다른 회사의 서비스입니다</b><span>보내는 글과 요금은 그 회사(OpenRouter · Anthropic · OpenAI · 구글 등)의 약관을 따릅니다. 유료 키는 쓴 만큼 돈이 들고, 무료 모델은 보낸 글을 학습에 쓸 수 있으니 개인정보는 넣지 마세요.</span></li>
       <li><b>API 키는 이 브라우저에만 둡니다</b><span>공부 기록과 백업 파일에는 넣지 않습니다. 공용 PC에서는 「이 브라우저에 기억하기」를 끄고, 다 쓰면 설정에서 [연결 끊기]를 누르세요.</span></li>
       <li><b>기록은 이 브라우저에만 남습니다</b><span>공부 기록과 내 녹음은 어디로도 보내지 않습니다. 낱말의 원어민 녹음을 찾을 때만 그 낱말을 위키낱말사전에 보냅니다. 브라우저의 사이트 데이터를 지우면 함께 지워지니, 남기려면 [백업]에서 파일로 받아 두세요.</span></li>
@@ -363,6 +364,8 @@ footer .grow { flex: 1 1 420px; }
 
 <script type="application/json" id="langs">[{"code": "fr", "ko": "프랑스어", "name": "Français", "ready": true, "color": "#2b4c8c", "exam": "DELF", "motto": "Phrase par phrase", "docs": 5, "bank": true, "shot": {"shot": "a_read", "zoom": "a_zoom", "doc": "Les villes face à la chaleur", "level": "B2"}}, {"code": "es", "ko": "스페인어", "name": "Español", "ready": true, "color": "#b1471d", "exam": "DELE", "motto": "Frase a frase", "docs": 3, "bank": true, "shot": {"shot": "a_read_es", "zoom": "a_zoom_es", "doc": "El turismo que no cabe en el barrio", "level": "B2"}}, {"code": "en", "ko": "영어", "name": "English", "ready": true, "color": "#27715f", "exam": "IELTS", "motto": "Sentence by sentence", "docs": 3, "bank": false}, {"code": "zh", "ko": "중국어", "name": "中文", "ready": true, "color": "#a12f2b", "exam": "HSK", "motto": "一句一句", "docs": 3, "bank": false}]</script>
 <script>
+// 이용 통계(12-24): 어느 사이트에서 왔는지 이름만 체험판에 넘긴다(같은 탭 안에서만)
+try { if (document.referrer) { const r = new URL(document.referrer); if (r.host !== location.host) sessionStorage.setItem('hm.ref', r.hostname); } } catch (e) { /* 없이 */ }
 // 줄 맞춤: 마지막 줄이 1/3 보다 짧게 남으면 자간을 조금씩 좁히고, 그래도 안 되면 줄 길이를 고르게
 const LineFit = {
   SEL: '.sub, .nobank, .lead, .meta, .step .txt > p:not(.k), .step li, .notes li > span, .last p, .cmp td, .hero-cap, footer .grow',
